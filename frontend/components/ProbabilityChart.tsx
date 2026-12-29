@@ -3,7 +3,7 @@
 import { useState, type PointerEvent } from 'react';
 import { useI18n } from '@/lib/i18n';
 import type { PickedCard } from '@/lib/session';
-import { drawChance, percent, wasDrawn } from '@/lib/stats';
+import { drawAllChance, drawChance, percent, wasDrawn } from '@/lib/stats';
 import type { Game } from '@/lib/types';
 
 const TURNS = 10;
@@ -20,11 +20,23 @@ export default function ProbabilityChart({ cards, games }: { cards: PickedCard[]
   const [deckSize, setDeckSize] = useState(60);
   const [turn, setTurn] = useState(5);
 
-  const ready = cards.filter((card) => card.copies);
   // Odds depend only on the number of copies: one line per count
-  const lines = [1, 2, 3, 4].filter((n) => ready.some((card) => card.copies === n));
+  const lines = [1, 2, 3, 4].filter((n) => cards.some((card) => card.copies === n));
   // Going first there is no draw on turn 1
   const chance = (copies: number, atTurn: number) => drawChance(deckSize, copies, OPENING_HAND + atTurn - 1);
+
+  function row(key: string, label: string, odds: (turn: number) => number, test: (game: Game) => boolean) {
+    const drawn = { games: games.length, wins: games.filter(test).length };
+    const observed = percent(drawn);
+    return (
+      <tr key={key}>
+        <td>{label}</td>
+        <td>{Math.round(odds(1))}%</td>
+        <td>{Math.round(odds(5))}%</td>
+        <td>{observed === null ? '—' : `${Math.round(observed)}% (${drawn.wins}/${drawn.games})`}</td>
+      </tr>
+    );
+  }
 
   function move(event: PointerEvent<SVGSVGElement>) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -40,7 +52,7 @@ export default function ProbabilityChart({ cards, games }: { cards: PickedCard[]
         <p className="muted">{t('probabilityHint')}</p>
       </div>
       {!lines.length ? (
-        <p className="muted">{t(cards.length ? 'chooseCopies' : 'addCardsHint')}</p>
+        <p className="muted">{t('addCardsHint')}</p>
       ) : (
         <>
           <label className="inline">
@@ -75,7 +87,7 @@ export default function ProbabilityChart({ cards, games }: { cards: PickedCard[]
             {lines.map((copies) => (
               <li key={copies}>
                 <i className={`series-${copies}`} />
-                {copies}× {ready.filter((c) => c.copies === copies).map((c) => c.name).join(', ')}:{' '}
+                {copies}× {cards.filter((c) => c.copies === copies).map((c) => c.name).join(', ')}:{' '}
                 <b>{Math.round(chance(copies, turn))}%</b>
               </li>
             ))}
@@ -91,18 +103,16 @@ export default function ProbabilityChart({ cards, games }: { cards: PickedCard[]
                 </tr>
               </thead>
               <tbody>
-                {ready.map((card) => {
-                  const drawn = { games: games.length, wins: games.filter((g) => wasDrawn(g, card.name)).length };
-                  const observed = percent(drawn);
-                  return (
-                    <tr key={card.name}>
-                      <td>{card.copies}× {card.name}</td>
-                      <td>{Math.round(chance(card.copies!, 1))}%</td>
-                      <td>{Math.round(chance(card.copies!, 5))}%</td>
-                      <td>{observed === null ? '—' : `${Math.round(observed)}% (${drawn.wins}/${drawn.games})`}</td>
-                    </tr>
-                  );
-                })}
+                {cards.map((card) =>
+                  row(card.name, `${card.copies}× ${card.name}`, (at) => chance(card.copies, at), (g) => wasDrawn(g, card.name)),
+                )}
+                {cards.length > 1 &&
+                  row(
+                    'all',
+                    t('allTogether'),
+                    (at) => drawAllChance(deckSize, cards.map((card) => card.copies), OPENING_HAND + at - 1),
+                    (g) => cards.every((card) => wasDrawn(g, card.name)),
+                  )}
               </tbody>
             </table>
           </div>

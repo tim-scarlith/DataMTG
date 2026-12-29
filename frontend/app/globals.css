@@ -142,3 +142,5 @@ summary .grow { flex: 1 1 8em; min-width: 8em; }
 @media (max-width: 720px) {
   svg text { font-size: 18px; }
 }
+.unknown { display: block; }
+.impact-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }

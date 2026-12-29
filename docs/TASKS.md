@@ -18,6 +18,7 @@ Status: `pending` | `in progress` | `done`
 | 6 | Dashboard: card filters, impact, probability, worst cards | done | |
 | 7 | Decklists, match list, upload and delete | done | |
 | 8 | Responsive UI, ES/EN switch | done | Checked at 360px and 1280px |
+| 12 | Matchup analysis: my cards vs. opponent cards | done | Per pair, plus all together |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
 | 10 | Connect the real Firebase project | in progress | Firestore responds; Auth not enabled; web config missing |
 | 11 | Deploy to Netlify | pending | Set `backend/.env.example` and `frontend/.env.example` variables in Netlify |
@@ -39,6 +40,8 @@ Status: `pending` | `in progress` | `done`
 - 2026-12-29: Replays are parsed in the browser; only a summary is stored, never the original file.
 - 2026-12-29: Netlify target: static Next.js export + Express as a Netlify Function under `/api`.
 - 2026-12-29: Email and password login. Google login can be added later.
+- 2026-12-29: Copies per card go from 1 to 4 and default to the decklist count, or 4.
+- 2026-12-29: Matchup chart (my cards vs. opponent cards) replaced the "only games vs." checkbox.
 - 2026-12-29: Charts are plain HTML/SVG, no chart library.
 
 ## Ideas (not approved)

@@ -14,12 +14,15 @@ interface Props {
   hint: string;
   withLabel: string;
   withoutLabel: string;
+  moreText: string;
+  lessText: string;
+  emptyText?: string;
   rows: ImpactRow[];
 }
 
 const MIN_SAMPLE = 10;
 
-export default function ImpactChart({ title, hint, withLabel, withoutLabel, rows }: Props) {
+export default function ImpactChart({ title, hint, withLabel, withoutLabel, moreText, lessText, emptyText, rows }: Props) {
   const { t } = useI18n();
   const small = rows.some((row) => Math.min(row.with.games, row.without.games) < MIN_SAMPLE);
 
@@ -43,7 +46,7 @@ export default function ImpactChart({ title, hint, withLabel, withoutLabel, rows
         <h2>{title}</h2>
         <p className="muted">{hint}</p>
       </div>
-      {!rows.length && <p className="muted">{t('addCardsHint')}</p>}
+      {!rows.length && <p className="muted">{emptyText ?? t('addCardsHint')}</p>}
       {rows.length > 0 && (
         <p className="legend">
           <span><i className="series-1" />{withLabel}</span>
@@ -53,15 +56,17 @@ export default function ImpactChart({ title, hint, withLabel, withoutLabel, rows
       {rows.map((row) => {
         const a = percent(row.with);
         const b = percent(row.without);
-        const diff = a === null || b === null ? null : Math.round(a - b);
+        let verdict = t('notComparable');
+        if (a !== null && b !== null) {
+          const text = a > b ? `▲ ${moreText}` : a < b ? `▼ ${lessText}` : t('sameRate');
+          verdict = `${text}: ${Math.round(a)}% vs ${Math.round(b)}%`;
+        }
         return (
           <div key={row.name} className="impact">
-            <div className="row between">
+            <div className="impact-head">
               <b>{row.name}</b>
               <span className="small">
-                {diff === null
-                  ? t('notComparable')
-                  : `${t('difference')}: ${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : ''}${diff} ${t('points')}`}
+                {verdict}
               </span>
             </div>
             {bar(withLabel, row.with, 'series-1')}

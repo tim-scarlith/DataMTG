@@ -42,6 +42,19 @@ export function drawChance(deckSize: number, copies: number, cardsSeen: number):
   return (1 - miss) * 100;
 }
 
+// Chance of drawing at least one copy of every card (inclusion-exclusion)
+export function drawAllChance(deckSize: number, copies: number[], cardsSeen: number): number {
+  let terms = new Map([[0, 1]]); // total copies missed -> signed count
+  for (const count of copies) {
+    const next = new Map(terms);
+    for (const [missed, sign] of terms) next.set(missed + count, (next.get(missed + count) ?? 0) - sign);
+    terms = next;
+  }
+  let chance = 0;
+  for (const [missed, sign] of terms) chance += sign * (100 - drawChance(deckSize, missed, cardsSeen));
+  return Math.max(0, chance);
+}
+
 // Opponent cards sorted by games lost against them
 export function worstCards(games: Game[], includeLands: boolean): WorstCard[] {
   const cards = new Map<string, WorstCard>();

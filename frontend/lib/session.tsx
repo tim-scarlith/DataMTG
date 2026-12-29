@@ -7,7 +7,7 @@ import type { Deck, Match } from './types.ts';
 
 export interface PickedCard {
   name: string;
-  copies: number | null; // null until the user answers
+  copies: number; // 1 to 4
 }
 
 interface Data {

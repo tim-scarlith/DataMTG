@@ -23,7 +23,6 @@ function Dashboard() {
   const { matches, decks, myCards, setMyCards, theirCards, setTheirCards } = useSession();
   const [format, setFormat] = useState('');
   const [deckId, setDeckId] = useState('');
-  const [onlyVs, setOnlyVs] = useState(false);
 
   if (!matches.length) {
     return <section className="card"><p>{t('empty')}</p><p className="muted">{t('whereReplays')}</p></section>;
@@ -31,16 +30,28 @@ function Dashboard() {
 
   const shown = matches.filter((m) => (!format || m.format === format) && (!deckId || m.deckId === deckId));
   const games = shown.flatMap((match) => match.games);
-  const facedAny = (game: Game) => theirCards.some((card) => wasFaced(game, card.name));
-  const myGames = onlyVs && theirCards.length ? games.filter(facedAny) : games;
+  const facedAll = (game: Game) => theirCards.every((card) => wasFaced(game, card.name));
 
-  function rows(source: Game[], cards: PickedCard[], test: (game: Game, name: string) => boolean): ImpactRow[] {
+  function rows(
+    source: Game[],
+    cards: PickedCard[],
+    test: (game: Game, name: string) => boolean,
+    allLabel = t('allTogether'),
+  ): ImpactRow[] {
     const list = cards.map(({ name }) => ({ name, ...impact(source, (game) => test(game, name)) }));
     if (cards.length > 1) {
       const all = impact(source, (game) => cards.every((card) => test(game, card.name)));
-      list.push({ name: t('allTogether'), ...all });
+      list.push({ name: allLabel, ...all });
     }
     return list;
+  }
+
+  // My cards, limited to games where the opponent showed theirs
+  function matchupRows(): ImpactRow[] {
+    const against = (label: string, source: Game[]) =>
+      rows(source, myCards, wasPlayed, t('allMine')).map((row) => ({ ...row, name: `${row.name} vs ${label}` }));
+    const list = theirCards.flatMap(({ name }) => against(name, games.filter((game) => wasFaced(game, name))));
+    return theirCards.length > 1 ? [...list, ...against(t('allTheirs'), games.filter(facedAll))] : list;
   }
 
   const tile = (label: string, rate: Rate) => (
@@ -89,28 +100,36 @@ function Dashboard() {
           suggestions={unique(games.flatMap((game) => game.theirs))}
         />
       </div>
-      {myCards.length > 0 && theirCards.length > 0 && (
-        <label className="inline">
-          <input type="checkbox" checked={onlyVs} onChange={(event) => setOnlyVs(event.target.checked)} />
-          {t('onlyVs')}
-        </label>
-      )}
+      <ImpactChart
+        title={t('matchup')}
+        hint={t('matchupHint')}
+        withLabel={t('played')}
+        withoutLabel={t('notPlayed')}
+        moreText={t('morePlayed')}
+        lessText={t('lessPlayed')}
+        emptyText={t('matchupEmpty')}
+        rows={matchupRows()}
+      />
       <div className="grid-2">
         <ImpactChart
           title={t('impactMine')}
           hint={t('impactMineHint')}
           withLabel={t('played')}
           withoutLabel={t('notPlayed')}
-          rows={rows(myGames, myCards, wasPlayed)}
+          moreText={t('morePlayed')}
+          lessText={t('lessPlayed')}
+          rows={rows(games, myCards, wasPlayed)}
         />
         <ImpactChart
           title={t('impactTheirs')}
           hint={t('impactTheirsHint')}
           withLabel={t('faced')}
           withoutLabel={t('notFaced')}
+          moreText={t('moreFaced')}
+          lessText={t('lessFaced')}
           rows={rows(games, theirCards, wasFaced)}
         />
-        <ProbabilityChart cards={myCards} games={myGames} />
+        <ProbabilityChart cards={myCards} games={games} />
         <WorstCards games={games} />
       </div>
       <section className="card stack">

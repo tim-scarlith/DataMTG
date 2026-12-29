@@ -22,11 +22,13 @@ export default function CardPicker({ title, cards, onChange, suggestions, askCop
   const listId = useId();
   const [name, setName] = useState('');
 
+  const known = new Set(suggestions.map(cardKey));
+
   function addCard(value: string) {
     const clean = value.trim();
     if (!clean || cards.some((card) => cardKey(card.name) === cardKey(clean))) return;
     const inDeck = deck?.main.find((card) => cardKey(card.name) === cardKey(clean));
-    onChange([...cards, { name: clean, copies: inDeck ? Math.min(MAX_COPIES, inDeck.count) : null }]);
+    onChange([...cards, { name: clean, copies: Math.min(MAX_COPIES, inDeck?.count ?? MAX_COPIES) }]);
   }
 
   function submit(event: FormEvent) {
@@ -61,16 +63,18 @@ export default function CardPicker({ title, cards, onChange, suggestions, askCop
       <ul className="picked">
         {cards.map((card) => (
           <li key={card.name}>
-            <span className="grow">{card.name}</span>
+            <span className="grow">
+              {card.name}
+              {!known.has(cardKey(card.name)) && <small className="error unknown">{t('unknownCard')}</small>}
+            </span>
             {askCopies && (
               <select
                 aria-label={`${t('copies')}: ${card.name}`}
-                value={card.copies ?? ''}
+                value={card.copies}
                 onChange={(event) =>
                   onChange(cards.map((c) => (c === card ? { ...c, copies: Number(event.target.value) } : c)))
                 }
               >
-                <option value="" disabled>{t('howMany')}</option>
                 {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}×</option>)}
               </select>
             )}

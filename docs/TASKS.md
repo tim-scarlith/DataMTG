@@ -19,6 +19,8 @@ Status: `pending` | `in progress` | `done`
 | 7 | Decklists, match list, upload and delete | done | |
 | 8 | Responsive UI, ES/EN switch | done | Checked at 360px and 1280px |
 | 12 | Matchup analysis: my cards vs. opponent cards | done | Per pair, plus all together |
+| 13 | Dark mode switch | done | Saved in `localStorage`, defaults to the device setting |
+| 14 | Rename to Goblin Bomb Data and add logo | done | `frontend/public/logo.png`, `frontend/app/icon.png` |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
 | 10 | Connect the real Firebase project | in progress | Firestore responds; Auth not enabled; web config missing |
 | 11 | Deploy to Netlify | pending | Set `backend/.env.example` and `frontend/.env.example` variables in Netlify |

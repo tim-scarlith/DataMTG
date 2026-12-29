@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --page: #f9f9f9;
   --surface: #ffffff;
   --text: #191919;
@@ -15,21 +15,20 @@
   --win: #006c10;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0b0b0b;
-    --surface: #191919;
-    --text: #efefef;
-    --muted: #9c9c9c;
-    --border: #303030;
-    --axis: #474747;
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --danger: #f08080;
-    --win: #53c556;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --text: #efefef;
+  --muted: #9c9c9c;
+  --border: #303030;
+  --axis: #474747;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --danger: #f08080;
+  --win: #53c556;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -76,7 +75,7 @@ textarea { resize: vertical; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
 .center { display: grid; place-items: center; min-height: 100dvh; }
 .login { max-width: 420px; margin: 0 auto; padding: 24px 16px; min-height: 100dvh; display: grid; align-content: center; gap: 12px; }
-.login .language { justify-self: end; }
+.login-options { justify-content: flex-end; }
 .page { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 header { background: var(--surface); border-bottom: 1px solid var(--border); }
 .bar { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -85,6 +84,8 @@ nav a { padding: 10px; text-decoration: none; border-bottom: 2px solid transpare
 nav a[aria-current] { border-color: var(--series-1); font-weight: 600; }
 @media (max-width: 720px) {
   .brand { flex: 1; }
+  .brand span { font-size: 0.9rem; line-height: 1.1; }
+  .button + .brand > * { display: none; }
   nav { order: 1; flex-basis: 100%; justify-content: space-around; }
 }
 
@@ -144,3 +145,7 @@ summary .grow { flex: 1 1 8em; min-width: 8em; }
 }
 .unknown { display: block; }
 .impact-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+
+/* Brand */
+.brand { display: flex; align-items: center; gap: 8px; }
+.login-title { display: grid; justify-items: center; text-align: center; gap: 4px; }

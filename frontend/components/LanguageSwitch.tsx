@@ -11,8 +11,8 @@ export default function LanguageSwitch() {
       value={locale}
       onChange={(event) => setLocale(event.target.value as Locale)}
     >
-      <option value="es">Español</option>
-      <option value="en">English</option>
+      <option value="es">ES</option>
+      <option value="en">EN</option>
     </select>
   );
 }

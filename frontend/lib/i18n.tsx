@@ -122,6 +122,8 @@ const en = {
   side: 'Sideboard',
   noDecks: 'You have no decks yet.',
   language: 'Language',
+  darkMode: 'Dark mode',
+  lightMode: 'Light mode',
 };
 
 export type TextKey = keyof typeof en;
@@ -246,6 +248,8 @@ const es: Record<TextKey, string> = {
   side: 'Sideboard',
   noDecks: 'Aún no tienes mazos.',
   language: 'Idioma',
+  darkMode: 'Modo oscuro',
+  lightMode: 'Modo claro',
 };
 
 export type Locale = 'es' | 'en';

@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import LanguageSwitch from './LanguageSwitch';
+import ThemeToggle from './ThemeToggle';
 import UploadButton from './UploadButton';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -27,7 +28,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <header>
         <div className="bar">
           {path !== '/dashboard' && <Link className="button" href="/dashboard">← {t('back')}</Link>}
-          <strong className="brand">DataMTG</strong>
+          <strong className="brand">
+            <img src="/logo.png" alt="Goblin Bomb Data" width={36} height={36} />
+            <span>Goblin Bomb Data</span>
+          </strong>
           <nav>
             {pages.map((page) => (
               <Link key={page} href={`/${page}`} aria-current={path === `/${page}` ? 'page' : undefined}>
@@ -36,6 +40,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <LanguageSwitch />
+          <ThemeToggle />
           <button onClick={exit}>{t('exit')}</button>
         </div>
       </header>

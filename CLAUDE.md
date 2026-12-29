@@ -1,4 +1,6 @@
-# DataMTG
+# Goblin Bomb Data
+
+Public name of the app. The repository is still called DataMTG.
 
 App that imports Endstep (endstep.cc) replays and shows match history and stats.
 

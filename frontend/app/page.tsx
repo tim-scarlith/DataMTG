@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import LanguageSwitch from '@/components/LanguageSwitch';
+import ThemeToggle from '@/components/ThemeToggle';
 import { auth } from '@/lib/firebase';
 import { isTextKey, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -41,10 +42,14 @@ export default function LoginPage() {
 
   return (
     <main className="login">
-      <LanguageSwitch />
+      <div className="row login-options">
+        <LanguageSwitch />
+        <ThemeToggle />
+      </div>
       <div className="card stack">
-        <div>
-          <h1>DataMTG</h1>
+        <div className="login-title">
+          <img src="/logo.png" alt="" width={112} height={112} />
+          <h1>Goblin Bomb Data</h1>
           <p className="muted">{t('tagline')}</p>
         </div>
         {auth ? (

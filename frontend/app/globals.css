@@ -1,0 +1,144 @@
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --text: #191919;
+  --muted: #666666;
+  --border: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #2370cd;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --danger: #c22f30;
+  --win: #006c10;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b;
+    --surface: #191919;
+    --text: #efefef;
+    --muted: #9c9c9c;
+    --border: #303030;
+    --axis: #474747;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --danger: #f08080;
+    --win: #53c556;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.1rem; }
+h3 { font-size: 1rem; }
+ul { list-style: none; padding: 0; }
+hr { border: 0; border-top: 1px solid var(--border); width: 100%; }
+a { color: inherit; }
+
+/* Controls: 44px keeps them easy to tap */
+button, .button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--axis);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 44px;
+  max-width: 100%;
+}
+button, .button, select, summary { cursor: pointer; }
+.button { display: inline-flex; align-items: center; text-decoration: none; }
+button:hover, .button:hover { border-color: var(--accent); }
+button:disabled { opacity: 0.6; cursor: wait; }
+:focus-visible, .file:focus-within { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.danger { color: var(--danger); }
+.link { border: 0; background: none; padding: 0 4px; min-height: 0; color: var(--series-1); text-decoration: underline; }
+.file { position: relative; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+input[type='checkbox'] { min-height: 0; width: 20px; height: 20px; flex: none; }
+label { display: grid; gap: 4px; }
+.inline { display: inline-flex; align-items: center; gap: 8px; }
+textarea { resize: vertical; }
+
+/* Layout */
+.stack { display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.between { justify-content: space-between; }
+.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.center { display: grid; place-items: center; min-height: 100dvh; }
+.login { max-width: 420px; margin: 0 auto; padding: 24px 16px; min-height: 100dvh; display: grid; align-content: center; gap: 12px; }
+.login .language { justify-self: end; }
+.page { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+header { background: var(--surface); border-bottom: 1px solid var(--border); }
+.bar { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+nav { display: flex; gap: 4px; flex: 1; }
+nav a { padding: 10px; text-decoration: none; border-bottom: 2px solid transparent; }
+nav a[aria-current] { border-color: var(--series-1); font-weight: 600; }
+@media (max-width: 720px) {
+  .brand { flex: 1; }
+  nav { order: 1; flex-basis: 100%; justify-content: space-around; }
+}
+
+/* Text */
+.muted { color: var(--muted); }
+.small { font-size: 0.875rem; }
+.error { color: var(--danger); overflow-wrap: anywhere; }
+.notice { border-left: 3px solid var(--series-4); padding: 6px 12px; }
+.reports { font-size: 0.9rem; overflow-wrap: anywhere; }
+.reports:not(:empty) { margin-top: 8px; }
+.tile { display: grid; }
+.tile strong { font-size: 2rem; line-height: 1.2; }
+
+/* Lists */
+.picked li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.matches li { border-top: 1px solid var(--border); }
+summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 0; }
+.detail { padding: 4px 0 16px; }
+.decklist { white-space: pre-line; }
+.badge { font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge.win { color: var(--win); }
+.badge.loss { color: var(--danger); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 500; font-size: 0.875rem; }
+td { font-variant-numeric: tabular-nums; }
+.worst th:first-child { width: 38%; }
+.worst th:last-child { width: 27%; }
+.scroll { overflow-x: auto; }
+
+/* Charts */
+.impact { display: grid; gap: 2px; }
+.bar-line { display: flex; align-items: center; gap: 8px; }
+.track { flex: 1; min-width: 20px; border-left: 1px solid var(--axis); }
+.fill { height: 14px; border-radius: 0 4px 4px 0; }
+.value { min-width: 2.8em; font-variant-numeric: tabular-nums; }
+.count { min-width: 3.2em; }
+.series-1 { background: var(--series-1); }
+.series-2 { background: var(--series-2); }
+.series-3 { background: var(--series-3); }
+.series-4 { background: var(--series-4); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.9rem; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; }
+svg { width: 100%; height: auto; touch-action: pan-y; }
+svg text { fill: var(--muted); font-size: 13px; }
+svg .grid { stroke: var(--border); }
+svg .axis { stroke: var(--axis); }
+svg polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg circle { stroke: var(--surface); stroke-width: 2; }
+.line-1 polyline { stroke: var(--series-1); } .line-1 circle { fill: var(--series-1); }
+.line-2 polyline { stroke: var(--series-2); } .line-2 circle { fill: var(--series-2); }
+.line-3 polyline { stroke: var(--series-3); } .line-3 circle { fill: var(--series-3); }
+.line-4 polyline { stroke: var(--series-4); } .line-4 circle { fill: var(--series-4); }
+summary .grow { flex: 1 1 8em; min-width: 8em; }
+@media (max-width: 720px) {
+  svg text { font-size: 18px; }
+}

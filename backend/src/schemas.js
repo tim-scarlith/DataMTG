@@ -1,0 +1,50 @@
+import { z } from 'zod';
+
+export const idSchema = z.string().regex(/^[\w-]{8,64}$/);
+
+const name = z.string().min(1).max(200);
+const result = z.enum(['win', 'loss', 'draw']);
+const count = z.number().int().min(0).max(100000);
+
+const seenCard = z.object({
+  name,
+  land: z.boolean(),
+  drawn: z.boolean(),
+  played: z.boolean(),
+});
+
+const game = z.object({
+  number: count,
+  result,
+  onPlay: z.boolean(),
+  turns: count,
+  endReason: z.string().max(50),
+  myMulligans: count,
+  oppMulligans: count,
+  deckSize: count,
+  mine: z.array(seenCard).max(300),
+  theirs: z.array(seenCard).max(300),
+});
+
+export const matchSchema = z.object({
+  id: idSchema,
+  playedAt: z.iso.datetime(),
+  format: name,
+  me: name,
+  opponent: name,
+  result,
+  durationMs: z.number().int().min(0),
+  deckId: idSchema.nullable(),
+  games: z.array(game).min(1).max(10),
+});
+
+export const matchPatchSchema = matchSchema.pick({ deckId: true });
+
+const deckCards = z.array(z.object({ name, count: z.number().int().min(1).max(250) })).max(250);
+
+export const deckSchema = z.object({
+  id: idSchema,
+  name,
+  main: deckCards.min(1),
+  side: deckCards,
+});

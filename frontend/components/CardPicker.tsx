@@ -1,0 +1,85 @@
+'use client';
+
+import { useId, useState, type FormEvent } from 'react';
+import { useI18n } from '@/lib/i18n';
+import type { PickedCard } from '@/lib/session';
+import { cardKey } from '@/lib/stats';
+import type { Deck } from '@/lib/types';
+
+interface Props {
+  title: string;
+  cards: PickedCard[];
+  onChange: (cards: PickedCard[]) => void;
+  suggestions: string[];
+  askCopies?: boolean;
+  deck?: Deck;
+}
+
+const MAX_COPIES = 4;
+
+export default function CardPicker({ title, cards, onChange, suggestions, askCopies, deck }: Props) {
+  const { t } = useI18n();
+  const listId = useId();
+  const [name, setName] = useState('');
+
+  function addCard(value: string) {
+    const clean = value.trim();
+    if (!clean || cards.some((card) => cardKey(card.name) === cardKey(clean))) return;
+    const inDeck = deck?.main.find((card) => cardKey(card.name) === cardKey(clean));
+    onChange([...cards, { name: clean, copies: inDeck ? Math.min(MAX_COPIES, inDeck.count) : null }]);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    addCard(name);
+    setName('');
+  }
+
+  return (
+    <section className="card stack">
+      <h2>{title}</h2>
+      <form className="row" onSubmit={submit}>
+        <input
+          className="grow"
+          list={listId}
+          value={name}
+          placeholder={t('cardName')}
+          aria-label={`${title}: ${t('cardName')}`}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <datalist id={listId}>
+          {suggestions.map((item) => <option key={item} value={item} />)}
+        </datalist>
+        <button>{t('add')}</button>
+      </form>
+      {deck && (
+        <select value="" aria-label={t('addFromDeck')} onChange={(event) => addCard(event.target.value)}>
+          <option value="">{t('addFromDeck')}</option>
+          {deck.main.map((card) => <option key={card.name} value={card.name}>{card.count} {card.name}</option>)}
+        </select>
+      )}
+      <ul className="picked">
+        {cards.map((card) => (
+          <li key={card.name}>
+            <span className="grow">{card.name}</span>
+            {askCopies && (
+              <select
+                aria-label={`${t('copies')}: ${card.name}`}
+                value={card.copies ?? ''}
+                onChange={(event) =>
+                  onChange(cards.map((c) => (c === card ? { ...c, copies: Number(event.target.value) } : c)))
+                }
+              >
+                <option value="" disabled>{t('howMany')}</option>
+                {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}×</option>)}
+              </select>
+            )}
+            <button aria-label={`${t('remove')} ${card.name}`} onClick={() => onChange(cards.filter((c) => c !== card))}>
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

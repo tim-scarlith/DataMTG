@@ -1,0 +1,46 @@
+# Tasks
+
+Status: `pending` | `in progress` | `done`
+
+## Current state
+- Active task: 10
+- Stopped at: app built and tested against the Firebase emulators
+- Next step: user enables Email/Password in Firebase Auth and provides the web config for `frontend/.env.local`
+
+## Tasks
+| ID | Task | Status | Stage / notes |
+|----|------|--------|---------------|
+| 1 | Analyze the replay format | done | See `REPLAY_FORMAT.md` |
+| 2 | Define project rules and context files | done | `CLAUDE.md`, `docs/` |
+| 3 | Replay parser (browser) and stats | done | `frontend/lib/replay.ts`, `stats.ts` |
+| 4 | Express API + Firestore (matches, decks) | done | `backend/src/app.js` |
+| 5 | Login, sign up, guest mode | done | Guest data stays in `sessionStorage`, never sent |
+| 6 | Dashboard: card filters, impact, probability, worst cards | done | |
+| 7 | Decklists, match list, upload and delete | done | |
+| 8 | Responsive UI, ES/EN switch | done | Checked at 360px and 1280px |
+| 9 | Netlify config | done | Function bundle tested locally, never deployed |
+| 10 | Connect the real Firebase project | in progress | Firestore responds; Auth not enabled; web config missing |
+| 11 | Deploy to Netlify | pending | Set `backend/.env.example` and `frontend/.env.example` variables in Netlify |
+
+## Commands
+- API: `npm run dev --prefix backend` (port 4000)
+- Web: `npm run dev --prefix frontend` (port 3000)
+- Tests: `npm test --prefix frontend`, `npm run test:emulator --prefix backend` (needs Java)
+
+## Definitions
+- Rates are per game, not per match, except "Match win rate".
+- Played: cast, played as a land or put onto the battlefield. Faced: seen in any visible zone or on the stack.
+- Drawn: was in hand after mulligans, so tutors and long games raise it above the odds.
+
+## Decisions
+- 2026-12-29: Data comes from uploaded `.esreplay` files; no public Endstep API was found.
+- 2026-12-29: Express backend in JavaScript, Next.js + TypeScript frontend, UI in Spanish and English.
+- 2026-12-29: Firestore as database. Prisma discarded: it does not support Firestore. Zod validates the data.
+- 2026-12-29: Replays are parsed in the browser; only a summary is stored, never the original file.
+- 2026-12-29: Netlify target: static Next.js export + Express as a Netlify Function under `/api`.
+- 2026-12-29: Email and password login. Google login can be added later.
+- 2026-12-29: Charts are plain HTML/SVG, no chart library.
+
+## Ideas (not approved)
+- Win rate going first/second, by mulligans, game 1 vs. games after sideboarding. The data is already stored.
+- Password reset link.

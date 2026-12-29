@@ -1,0 +1,16 @@
+node_modules/
+.next/
+
+# Secrets
+.env
+.env.*
+!.env.example
+serviceAccount*.json
+*firebase-adminsdk*.json
+
+# Replays contain player names
+*.esreplay
+out/
+next-env.d.ts
+*.tsbuildinfo
+*-debug.log

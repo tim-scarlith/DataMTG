@@ -1,0 +1,16 @@
+{
+  "name": "datamtg-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "test": "node --test",
+    "test:emulator": "npx firebase-tools emulators:exec --project demo-datamtg \"node --test\""
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "firebase-admin": "^14.7.0",
+    "serverless-http": "^4.0.0",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { parseDecklist } from '../lib/decklist.ts';
+import { applyPatch, parseReplay } from '../lib/replay.ts';
+import { drawChance, impact, wasPlayed, worstCards } from '../lib/stats.ts';
+import type { Game } from '../lib/types.ts';
+
+const card = (id: number, name: string, ownerId: string, extra = {}) => ({ id, name, ownerId, types: ['Creature'], ...extra });
+const player = (id: string, zones = {}) => ({
+  id, librarySize: 53, handSize: 7, hand: [], battlefield: [], graveyard: [], exile: [], ...zones,
+});
+const file = (lines: unknown[]) => new Blob([gzipSync(lines.map((line) => JSON.stringify(line)).join('\n'))]);
+const header = {
+  format: 'endstep-replay', formatVersion: 1, recordedAt: '2026-01-01T00:00:00.000Z', seat: 1,
+  players: [{ name: 'Rival', seat: 0 }, { name: 'Me', seat: 1 }], formatId: 'Modern', result: 'win',
+};
+const replay = [
+  header,
+  { t: 0, k: 'key', state: { gameId: 'game-12345', turnNumber: '0', players: [player('0'), player('1')], stack: [] } },
+  { t: 1, k: 'chapter', game: 1, edge: 'start' },
+  { t: 1, k: 'event', event: { type: 'GAME_STARTED', playerIndex: '1' } },
+  // Hand that gets mulliganed must not count
+  { t: 2, k: 'diff', patch: { o: { players: { a: [{ id: '0' }, { id: '1', p: { o: { hand: { s: [card(1, 'Mulliganed', '1')] } } } }] } } } },
+  { t: 3, k: 'event', event: { type: 'HAND_SETTLED', playerIndex: '1', mulligans: 1 } },
+  {
+    t: 4, k: 'diff',
+    patch: { o: { turnNumber: { s: '1' }, players: { a: [
+      { id: '0', p: { o: { battlefield: { s: [card(9, 'Front', '0'), card(8, 'Token', '0', { isToken: true })] } } } },
+      { id: '1', p: { o: { hand: { s: [card(2, 'Solitude', '1'), card(3, 'Persist', '1')] } } } },
+    ] } } },
+  },
+  { t: 5, k: 'event', event: { type: 'SPELL_CAST', playerIndex: '1', cardId: 2 } },
+  // Same id with another name: transformed card
+  { t: 6, k: 'diff', patch: { o: { players: { a: [{ id: '0', p: { o: { battlefield: { a: [{ id: 9, p: { o: { name: { s: 'Back' } } } }] } } } }, { id: '1' }] } } } },
+  { t: 7, k: 'event', event: { type: 'GAME_OUTCOME', turnNumber: 6, endReason: 'normal' } },
+  { t: 8, k: 'chapter', game: 1, edge: 'end', outcome: 'win' },
+];
+
+test('parses a replay from the recording seat', async () => {
+  const match = await parseReplay(file(replay));
+  const [game] = match.games;
+  assert.equal(match.id, 'game-12345');
+  assert.deepEqual([match.me, match.opponent, match.durationMs], ['Me', 'Rival', 8]);
+  assert.deepEqual([game.onPlay, game.myMulligans, game.turns, game.deckSize], [true, 1, 6, 60]);
+  assert.deepEqual(game.mine, [
+    { name: 'Solitude', land: false, drawn: true, played: true },
+    { name: 'Persist', land: false, drawn: true, played: false },
+  ]);
+  assert.deepEqual(game.theirs.map((c) => c.name), ['Front']);
+});
+
+test('rejects bad replays', async () => {
+  await assert.rejects(parseReplay(new Blob(['nope'])), { message: 'invalid' });
+  await assert.rejects(parseReplay(file([{ ...header, formatVersion: 2 }])), { message: 'version' });
+  await assert.rejects(parseReplay(file(replay.slice(0, -1))), { message: 'incomplete' });
+});
+
+test('applies patches', () => {
+  const value = { a: 1, b: 2, list: [{ id: 1, n: 1 }, { id: 2, n: 2 }] };
+  const patch = { o: { a: { s: 5 }, list: { a: [{ id: 2, p: { o: { n: { s: 9 } } } }, { id: 3, v: { id: 3, n: 3 } }] } }, d: ['b'] };
+  assert.deepEqual(applyPatch(value, patch), { a: 5, list: [{ id: 2, n: 9 }, { id: 3, n: 3 }] });
+});
+
+const game = (result: Game['result'], mine: string[], theirs: string[]) => ({
+  result,
+  mine: mine.map((name) => ({ name, land: false, drawn: true, played: true })),
+  theirs: theirs.map((name) => ({ name, land: name === 'Plains', drawn: false, played: true })),
+}) as Game;
+
+test('compares win rates and ranks worst cards', () => {
+  const games = [game('win', ['A'], ['X']), game('loss', ['A'], ['X', 'Y', 'Plains']), game('loss', [], ['Y', 'Plains'])];
+  assert.deepEqual(impact(games, (g) => wasPlayed(g, 'a')), { with: { games: 2, wins: 1 }, without: { games: 1, wins: 0 } });
+  assert.deepEqual(worstCards(games, false).map((c) => [c.name, c.losses, c.games]), [['Y', 2, 2], ['X', 1, 2]]);
+  assert.equal(worstCards(games, true).length, 3);
+});
+
+test('computes draw odds', () => {
+  assert.equal(drawChance(60, 4, 7).toFixed(2), '39.95');
+  assert.equal(drawChance(60, 1, 60), 100);
+});
+
+test('reads decklists', () => {
+  assert.deepEqual(parseDecklist('Deck\n4 Solitude (MH2) 32\n2x Fire // Ice\n\n3 Persist\nSB: 1 Persist'), {
+    main: [{ name: 'Solitude', count: 4 }, { name: 'Fire // Ice', count: 2 }],
+    side: [{ name: 'Persist', count: 4 }],
+    errors: [],
+  });
+  // With a header, blank lines do not split the deck
+  const deck = parseDecklist('1 A\n\n1 B\n\nSideboard\n1 C\nbad line');
+  assert.deepEqual([deck.main.length, deck.side.length, deck.errors], [2, 1, ['bad line']]);
+});

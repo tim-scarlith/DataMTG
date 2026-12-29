@@ -4,7 +4,7 @@ Status: `pending` | `in progress` | `done`
 
 ## Current state
 - Active task: 10
-- Stopped at: app built and tested against the Firebase emulators
+- Stopped at: deployed to Netlify by the user; accounts not connected yet
 - Next step: user enables Email/Password in Firebase Auth and provides the web config for `frontend/.env.local`
 
 ## Tasks
@@ -23,7 +23,7 @@ Status: `pending` | `in progress` | `done`
 | 14 | Rename to Goblin Bomb Data and add logo | done | `frontend/public/logo.png`, `frontend/app/icon.png` |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
 | 10 | Connect the real Firebase project | in progress | Firestore responds; Auth not enabled; web config missing |
-| 11 | Deploy to Netlify | pending | Set `backend/.env.example` and `frontend/.env.example` variables in Netlify |
+| 11 | Deploy to Netlify | in progress | User deployed the site; accounts need the variables from both `.env.example` files |
 
 ## Commands
 - API: `npm run dev --prefix backend` (port 4000)

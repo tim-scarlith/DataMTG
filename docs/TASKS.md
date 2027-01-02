@@ -3,9 +3,9 @@
 Status: `pending` | `in progress` | `done`
 
 ## Current state
-- Active task: 10
-- Stopped at: deployed to Netlify by the user; accounts not connected yet
-- Next step: user enables Email/Password in Firebase Auth and provides the web config for `frontend/.env.local`
+- Active task: 11
+- Stopped at: accounts work locally against the real Firebase project
+- Next step: user adds the environment variables and the authorized domain for Netlify, then redeploys
 
 ## Tasks
 | ID | Task | Status | Stage / notes |
@@ -24,7 +24,7 @@ Status: `pending` | `in progress` | `done`
 | 15 | Impact charts as pie charts with a sentence each | done | Percentage comparison removed |
 | 16 | Draw odds: one labeled chart per card, no joint odds | done | |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
-| 10 | Connect the real Firebase project | in progress | Firestore responds; Auth not enabled; web config missing |
+| 10 | Connect the real Firebase project | done | Email/password tested end to end; Google tested up to its sign-in window |
 | 11 | Deploy to Netlify | in progress | User deployed the site; accounts need the variables from both `.env.example` files |
 
 ## Commands
@@ -43,7 +43,8 @@ Status: `pending` | `in progress` | `done`
 - 2026-12-29: Firestore as database. Prisma discarded: it does not support Firestore. Zod validates the data.
 - 2026-12-29: Replays are parsed in the browser; only a summary is stored, never the original file.
 - 2026-12-29: Netlify target: static Next.js export + Express as a Netlify Function under `/api`.
-- 2026-12-29: Email and password login. Google login can be added later.
+- 2027-01-02: Login with email and password or Google.
+- 2027-01-02: No `node --watch` in the backend: it restarted by itself and dropped requests. Restart it after backend changes.
 - 2026-12-29: Copies per card go from 1 to 4 and default to the decklist count, or 4.
 - 2026-12-29: Matchup chart (my cards vs. opponent cards) replaced the "only games vs." checkbox.
 - 2027-01-02: Deck size is always 60 when only Modern matches are shown; otherwise the user picks it (default 60).

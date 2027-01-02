@@ -7,6 +7,8 @@ import { fetchCards, key } from '../src/legality.js';
 
 // Format name -> mtgtop8 format and "Last 2 Months" period
 const FORMATS = { Modern: { code: 'MO', period: 51 } };
+const MAX_DAYS = 30; // older lists are ignored
+const RECENT_DAYS = 10;
 const PER_ARCHETYPE = 16;
 const PER_NAME = 8;
 const DELAY = 5000; // asked for in its robots.txt
@@ -46,25 +48,31 @@ function readRows(page) {
   });
 }
 
-// Every list of an archetype, newest first: they come in pages of 20
-async function readArchetype(path) {
+const daysBefore = (date, days) => new Date(Date.parse(date) - days * 86400000).toISOString().slice(0, 10);
+
+// Lists of an archetype since a day, newest first: they come in pages of 20
+async function readArchetype(path, since) {
   const rows = new Map();
   for (let page = 1; ; page++) {
     const before = rows.size;
     const found = readRows(await get(path, page));
     for (const row of found) rows.set(row.id, row);
-    if (found.length < 20 || rows.size === before) return [...rows.values()];
+    if (found.length < 20 || rows.size === before || found.at(-1).date < since) {
+      return [...rows.values()].filter(({ date }) => date >= since);
+    }
   }
 }
 
 async function download(format, { code, period }) {
+  const updated = new Date().toISOString().slice(0, 10);
+  const since = daysBefore(updated, MAX_DAYS);
   const rows = new Map();
   const lists = new Map();
   const home = await get(`format?f=${code}&meta=${period}`);
   const archetypes = [...new Set([...home.matchAll(/archetype\?a=(\d+)/g)].map((match) => match[1]))];
   for (const archetype of archetypes) {
     const perName = {};
-    const all = await readArchetype(`archetype?a=${archetype}&meta=${period}&f=${code}`);
+    const all = await readArchetype(`archetype?a=${archetype}&meta=${period}&f=${code}`, since);
     for (const row of all) rows.set(row.id, row);
     // The newest list of every deck, and some more of the most recent ones
     const chosen = all
@@ -77,9 +85,9 @@ async function download(format, { code, period }) {
     console.log(format, archetype, all.length, chosen.length);
   }
   if (!lists.size) throw new Error(`${format}: no lists found, the site may have changed`);
-  const played = {}; // deck name -> lists in the period, downloaded or not
-  for (const { name } of rows.values()) played[name] = (played[name] ?? 0) + 1;
-  writeFileSync(listsFile(format), JSON.stringify({ played, lists: [...lists.values()] }));
+  // Every row counts for the popularity, downloaded or not
+  const played = [...rows.values()].map(({ name, date }) => ({ name, date }));
+  writeFileSync(listsFile(format), JSON.stringify({ updated, played, lists: [...lists.values()] }));
 }
 
 // Curly quotes and dashes of Windows-1252, which Node decodes as control characters
@@ -117,10 +125,12 @@ function describe(name, lists, all, cards) {
   };
 }
 
-// { cards: names, total, decks: [{ name, played, top, colors, art, artist, lists }] }, most played first
+// { cards: names, updated, total, totalRecent, decks: [{ name, played, recent, top, colors, art, artist, lists }] }
 // Lists go newest first, with cards as [card index, copies]
 async function build(format) {
-  const { played, lists } = JSON.parse(readFileSync(listsFile(format), 'utf8'));
+  const { updated, played, lists } = JSON.parse(readFileSync(listsFile(format), 'utf8'));
+  const recent = played.filter(({ date }) => date >= daysBefore(updated, RECENT_DAYS));
+  const times = (rows, name) => rows.filter((row) => row.name === name).length;
   lists.sort((x, y) => y.date.localeCompare(x.date) || y.id - x.id);
   const read = (text) => new Map([...text.matchAll(/^(\d+) (.+?)\s*$/gm)].map(([, count, name]) => [name, Number(count)]));
   const decks = new Map();
@@ -135,13 +145,13 @@ async function build(format) {
   const zone = (list) => [...list].map(([name, count]) => [ids.get(name), count]);
   const result = [...decks].map(([name, own]) => ({
     name,
-    played: played[name],
+    played: times(played, name),
+    recent: times(recent, name),
     ...describe(name, own, lists, cards),
     lists: own.map(({ name, main, side, ...list }) => ({ ...list, player: tidy(list.player), event: tidy(list.event), main: zone(main), side: zone(side) })),
   }));
-  const total = Object.values(played).reduce((sum, count) => sum + count, 0);
-  console.log(format, 'played:', total, 'lists:', lists.length, 'decks:', decks.size, 'cards:', names.length);
-  return { cards: names, total, decks: result.sort((x, y) => y.played - x.played || x.name.localeCompare(y.name)) };
+  console.log(format, 'played:', played.length, 'recent:', recent.length, 'lists:', lists.length, 'decks:', decks.size, 'cards:', names.length);
+  return { cards: names, updated, total: played.length, totalRecent: recent.length, decks: result };
 }
 
 if (process.argv.includes('--download')) {

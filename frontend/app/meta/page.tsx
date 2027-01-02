@@ -44,22 +44,37 @@ const useDay = () => {
   return (date: string) => new Date(`${date}T00:00`).toLocaleDateString(locale);
 };
 
+const PERIODS = [10, 30] as const;
+
+// Most played first in the period; the last 10 days by default
 function DeckIndex({ format, setFormat, reference }: { format: string; setFormat: (format: string) => void; reference: Reference }) {
   const { t, locale } = useI18n();
+  const day = useDay();
+  const [period, setPeriod] = useState<number>(PERIODS[0]);
   const [search, setSearch] = useState('');
+  const total = period === 10 ? reference.totalRecent : reference.total;
+  const played = (deck: MetaDeck) => (period === 10 ? deck.recent : deck.played);
   const share = (deck: MetaDeck) =>
-    (deck.played / reference.total).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 });
-  const shown = reference.decks.filter((deck) => deck.name.toLowerCase().includes(search.trim().toLowerCase()));
+    (played(deck) / total).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 });
+  const shown = reference.decks
+    .filter((deck) => played(deck) && deck.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => played(b) - played(a) || a.name.localeCompare(b.name));
 
   return (
     <section className="stack">
       <h1>{t('metaTitle', { format })}</h1>
-      <p className="muted small">{t('metaSource', { count: reference.total })}</p>
+      <p className="muted small">{t('metaSource', { count: total, days: period, date: day(reference.updated) })}</p>
       <div className="row">
         <label className="inline">
           {t('format')}
           <select value={format} onChange={(event) => setFormat(event.target.value)}>
             {META_FORMATS.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </label>
+        <label className="inline">
+          {t('period')}
+          <select value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
+            {PERIODS.map((days) => <option key={days} value={days}>{t('lastDays', { days })}</option>)}
           </select>
         </label>
         <input
@@ -80,7 +95,7 @@ function DeckIndex({ format, setFormat, reference }: { format: string; setFormat
               <b>{deck.name}</b>
               <Colors colors={deck.colors} />
               <span className="small">{deck.top.map((card) => <span key={card}>{card}</span>)}</span>
-              <span className="meta-share"><span className="muted small">{t('metaShare')}</span> <b>{share(deck)}</b> <span className="muted small">({deck.played})</span></span>
+              <span className="meta-share"><span className="muted small">{t('metaShare')}</span> <b>{share(deck)}</b> <span className="muted small">({played(deck)})</span></span>
             </Link>
           </li>
         ))}

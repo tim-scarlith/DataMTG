@@ -118,9 +118,11 @@ test('names deck colors and falls back to generic decks', () => {
 test('finds the closest tournament deck', () => {
   const list = (id: number, main: number[][], side: number[][] = []) =>
     ({ id, eventId: 1, player: 'P', event: 'E', place: '1', date: '2026-12-30', main, side });
-  const info = { played: 1, top: [], colors: '', art: null, artist: null };
+  const info = { played: 1, recent: 1, top: [], colors: '', art: null, artist: null };
   const reference = readReference({
+    updated: '2026-12-30',
     total: 2,
+    totalRecent: 2,
     cards: ['A', 'B', 'C', 'D', 'Lórien', 'Fire / Ice'],
     decks: [
       { ...info, name: 'One', lists: [list(2, [[0, 4], [1, 4], [2, 4], [3, 4]]), list(1, [[0, 4], [1, 4], [2, 4]], [[3, 2]])] },

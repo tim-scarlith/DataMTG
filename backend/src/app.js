@@ -55,7 +55,7 @@ app.disable('x-powered-by');
 // Public: guests use it too. Tournament decks of a format, or null
 app.get('/api/reference/:format', async (req, res) => {
   const snapshot = await db.collection('reference').doc(formatSchema.parse(req.params.format)).get();
-  res.set('Cache-Control', 'public, max-age=3600').type('json').send(snapshot.data()?.data ?? 'null');
+  res.set('Cache-Control', 'public, max-age=300').type('json').send(snapshot.data()?.data ?? 'null');
 });
 
 app.use('/api', requireUser, express.json({ limit: '900kb' }));

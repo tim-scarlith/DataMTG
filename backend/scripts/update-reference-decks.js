@@ -17,14 +17,24 @@ const cache = new URL('../.cache/mtgtop8/', import.meta.url);
 mkdirSync(cache, { recursive: true });
 
 let last = 0;
-async function get(path, page = 1) {
+async function get(path, page = 1, attempts = 3) {
+  try {
+    return await request(path, page);
+  } catch (error) {
+    if (attempts === 1) throw error;
+    console.log('retrying', path, error.message);
+    return get(path, page, attempts - 1);
+  }
+}
+
+async function request(path, page) {
   await new Promise((resolve) => setTimeout(resolve, Math.max(0, last + DELAY - Date.now())));
+  last = Date.now();
   const response = await fetch(`https://mtgtop8.com/${path}`, {
     ...(page > 1 && { method: 'POST', body: new URLSearchParams({ current_page: page }) }),
     headers: { 'User-Agent': 'mtg-deck-checker/1.0' },
     signal: AbortSignal.timeout(30000),
   });
-  last = Date.now();
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
   return new TextDecoder('latin1').decode(await response.arrayBuffer());
 }

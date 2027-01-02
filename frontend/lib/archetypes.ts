@@ -23,18 +23,22 @@ export const META_FORMATS = ['Modern'];
 
 // Loaded from the API only when needed; without them, the rules are used
 const reference: Record<string, Reference> = {};
-// Raise it when the data changes shape, so browsers drop their saved copy
-const DATA_VERSION = 3;
 const requests: Record<string, Promise<Reference | null>> = {};
+
+async function fetchReference(format: string, cache?: RequestCache) {
+  const response = await fetch(`/api/reference/${encodeURIComponent(format)}`, { cache });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
 
 export function loadReference(format: string): Promise<Reference | null> {
   requests[format] ??= (async () => {
     try {
-      const response = await fetch(`/api/reference/${encodeURIComponent(format)}?v=${DATA_VERSION}`);
-      if (!response.ok) throw new Error(String(response.status));
-      const data = await response.json();
-      // Data saved by an older script has no dates
-      if (data?.updated) reference[format] = readReference(data);
+      let data = await fetchReference(format);
+      // The browser may keep a copy from before the data changed shape
+      if (!data?.updated) data = await fetchReference(format, 'reload');
+      if (!data?.updated) throw new Error('no data');
+      reference[format] = readReference(data);
     } catch {
       delete requests[format]; // Allows trying again
     }

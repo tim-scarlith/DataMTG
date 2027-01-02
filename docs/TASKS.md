@@ -36,6 +36,7 @@ Status: `pending` | `in progress` | `done`
 | 27 | Meta page as tiles: art, colors, key cards, popularity, format selector | done | Win rate pending a decision |
 | 28 | Tabs in the dashboard and deck profile; one match list with filters | done | `Tabs.tsx`, `MatchPanel.tsx` |
 | 29 | Match rows show my deck; its deck is read-only | done | To assign one, upload the file from the deck profile |
+| 30 | Daily update of the meta decks with GitHub Actions | in progress | `.github/workflows/update-meta.yml`; needs the `FIREBASE_KEY` secret and a first manual run |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
 | 10 | Connect the real Firebase project | done | Email/password tested end to end; Google tested up to its sign-in window |
 | 11 | Deploy to Netlify | done | Deploys from `tim-scarlith/DataMTG` on every push to `main` |
@@ -45,7 +46,7 @@ Status: `pending` | `in progress` | `done`
 - Web: `npm run dev --prefix frontend` (port 3000)
 - Tests: `npm test --prefix frontend`, `npm run test:emulator --prefix backend` (needs Java)
 
-- Refresh meta decks: `node --env-file=.env scripts/update-reference-decks.js` in `backend`, only when the user asks
+- Refresh meta decks: `node --env-file=.env scripts/update-reference-decks.js` in `backend`, or run the "Update meta decks" workflow
 
 ## Definitions
 - Rates are per game, not per match, except "Match win rate".

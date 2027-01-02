@@ -1,7 +1,7 @@
 import express from 'express';
 import { auth, db } from './firebase.js';
 import decks from './decks.js';
-import { idSchema, matchPatchSchema, matchSchema } from './schemas.js';
+import { formatSchema, idSchema, idsSchema, matchPatchSchema, matchSchema } from './schemas.js';
 
 const ALREADY_EXISTS = 6;
 const NOT_FOUND = 5;
@@ -41,8 +41,23 @@ matches.delete('/:id', async (req, res) => {
   res.status(204).end();
 });
 
+// All or nothing
+matches.post('/delete', async (req, res) => {
+  const batch = db.batch();
+  for (const id of idsSchema.parse(req.body).ids) batch.delete(userMatches(req).doc(id));
+  await batch.commit();
+  res.status(204).end();
+});
+
 const app = express();
 app.disable('x-powered-by');
+
+// Public: guests use it too. Tournament decks of a format, or null
+app.get('/api/reference/:format', async (req, res) => {
+  const snapshot = await db.collection('reference').doc(formatSchema.parse(req.params.format)).get();
+  res.set('Cache-Control', 'public, max-age=3600').type('json').send(snapshot.data()?.data ?? 'null');
+});
+
 app.use('/api', requireUser, express.json({ limit: '900kb' }));
 app.use('/api/matches', matches);
 app.use('/api/decks', decks);

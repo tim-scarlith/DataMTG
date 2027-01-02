@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { identifyDeck } from '../lib/archetypes.ts';
 import { parseDecklist } from '../lib/decklist.ts';
-import { diffCards, excessMatches, versionAt } from '../lib/decks.ts';
+import { diffCards, excessMatches, playedFrom, versionAt } from '../lib/decks.ts';
 import { applyPatch, parseReplay } from '../lib/replay.ts';
+import { closestDeck, decksWith, readReference } from '../lib/reference.ts';
 import { drawChance, impact, matchups, wasPlayed, worstCards } from '../lib/stats.ts';
 import type { Deck, Game, Match } from '../lib/types.ts';
 
@@ -28,7 +29,7 @@ const replay = [
   {
     t: 4, k: 'diff',
     patch: { o: { turnNumber: { s: '1' }, players: { a: [
-      { id: '0', p: { o: { battlefield: { s: [card(9, 'Front', '0'), card(8, 'Token', '0', { isToken: true })] } } } },
+      { id: '0', p: { o: { battlefield: { s: [card(9, 'Front', '0', { color: 'B', manaCost: '{B/P}' }), card(8, 'Token', '0', { isToken: true })] } } } },
       { id: '1', p: { o: { hand: { s: [card(2, 'Solitude', '1'), card(3, 'Persist', '1')] } } } },
     ] } } },
   },
@@ -49,7 +50,8 @@ test('parses a replay from the recording seat', async () => {
     { name: 'Solitude', colors: 'W', land: false, drawn: true, played: true },
     { name: 'Persist', colors: 'W', land: false, drawn: true, played: false },
   ]);
-  assert.deepEqual(game.theirs.map((c) => c.name), ['Front']);
+  // Phyrexian mana gives no color
+  assert.deepEqual(game.theirs.map((c) => [c.name, c.colors]), [['Front', '']]);
 });
 
 test('rejects bad replays', async () => {
@@ -104,6 +106,37 @@ test('identifies decks from the cards seen', () => {
   assert.equal(identifyDeck('Draft', seen(['Ajani, Nacatl Pariah', 'W'])), null);
 });
 
+test('names deck colors and falls back to generic decks', () => {
+  const seen = (colors: Record<string, string>) =>
+    Object.entries(colors).map(([name, colors]) => ({ name, colors, land: false, drawn: false, played: true }));
+  const ponza = { 'Stone Rain': 'R', 'Molten Rain': 'R', 'Pillage': 'R', 'Boil': 'R', 'Erode': 'W', 'Path to Exile': 'W' };
+  // One black card does not make the deck Mardu
+  assert.equal(identifyDeck('Modern', seen({ ...ponza, 'Surgical Extraction': 'B' })), 'Boros Ponza');
+  assert.equal(identifyDeck('Modern', seen({ Nethergoyf: 'B', Thoughtseize: 'B', 'Unholy Heat': 'R' })), 'Rakdos Midrange');
+});
+
+test('finds the closest tournament deck', () => {
+  const list = (id: number, main: number[][], side: number[][] = []) =>
+    ({ id, eventId: 1, player: 'P', event: 'E', place: '1', date: '2026-12-30', main, side });
+  const reference = readReference({
+    cards: ['A', 'B', 'C', 'D', 'Lórien', 'Fire / Ice'],
+    decks: [
+      { name: 'One', lists: [list(2, [[0, 4], [1, 4], [2, 4], [3, 4]]), list(1, [[0, 4], [1, 4], [2, 4]], [[3, 2]])] },
+      { name: 'Two', lists: [list(3, [[0, 4], [3, 1], [4, 4]], [[5, 2]])] },
+    ],
+  });
+  const closest = (...names: string[]) => closestDeck(reference, names.map((name) => ({ name })));
+  assert.equal(closest('A', 'B', 'C', 'D', 'Plains'), 'One');
+  assert.equal(closest('A', 'D', 'Lorien', 'Fire // Ice'), 'Two');
+  assert.equal(closest('A', 'B', 'C'), null);
+  assert.equal(closest('A', 'B', 'X', 'Y', 'Z'), null);
+  assert.deepEqual(reference.decks[0].lists[1].side, [{ name: 'D', count: 2 }]);
+  // Only main decks count
+  const uses = (card: string) => decksWith(reference, card).map(({ deck, lists }) => [deck.name, lists, deck.lists.length]);
+  assert.deepEqual(uses('D'), [['Two', 1, 1], ['One', 1, 2]]);
+  assert.deepEqual([uses('Fire // Ice'), uses('X')], [[], []]);
+});
+
 test('groups matches by opponent deck', () => {
   const list = [['win', 'Burn'], ['loss', 'burn'], ['win', null]].map(([result, deck]) => ({ result: result!, deck }));
   assert.deepEqual(matchups(list, (match) => match.deck), [{ name: 'Burn', games: 2, wins: 1 }]);
@@ -114,6 +147,13 @@ test('compares deck versions', () => {
   assert.deepEqual(changes, [{ name: 'C', count: 2 }, { name: 'A', count: -2 }]);
   const deck = { versions: [{ number: 1, savedAt: '2026-01-10' }, { number: 2, savedAt: '2026-02-10' }] } as Deck;
   assert.deepEqual(['2026-01-01', '2026-01-20', '2026-03-01'].map((date) => versionAt(deck, date).number), [1, 1, 2]);
+});
+
+test('finds matches from a day on', () => {
+  const list = [new Date(2026, 0, 1, 23, 59), new Date(2026, 0, 2), new Date(2026, 0, 5)]
+    .map((date, id) => ({ id: String(id), playedAt: date.toISOString() })) as Match[];
+  assert.deepEqual(playedFrom(list, '2026-01-02').map((match) => match.id), ['1', '2']);
+  assert.deepEqual(playedFrom(list, ''), []);
 });
 
 test('limits the matches of a deck', () => {

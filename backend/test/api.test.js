@@ -39,6 +39,14 @@ test('API through the Netlify handler', { skip }, async (t) => {
   const [ana, bob] = await Promise.all([signUp(`a${Date.now()}@test.dev`), signUp(`b${Date.now()}@test.dev`)]);
 
   assert.equal((await call('bad', 'GET', 'matches')).status, 401);
+
+  // Reference decks are public
+  const { db } = await import('../src/firebase.js');
+  assert.equal((await call('bad', 'GET', 'reference/Pauper')).data, null);
+  await db.collection('reference').doc('Modern').set({ data: '{"cards":["Solitude"]}' });
+  assert.deepEqual((await call('bad', 'GET', 'reference/Modern')).data, { cards: ['Solitude'] });
+  assert.equal((await call('bad', 'GET', 'reference/Other')).status, 400);
+
   assert.equal((await call(ana, 'POST', 'matches', { ...match, result: 'x' })).status, 400);
   assert.equal((await call(ana, 'POST', 'matches', match)).status, 201);
   assert.equal((await call(ana, 'POST', 'matches', match)).status, 409);
@@ -54,6 +62,15 @@ test('API through the Netlify handler', { skip }, async (t) => {
   assert.equal((await call(ana, 'DELETE', `matches/${match.id}`)).status, 204);
   assert.deepEqual((await call(ana, 'GET', 'matches')).data, []);
   assert.equal((await call(ana, 'PATCH', `matches/${match.id}`, { deckId: null })).status, 404);
+
+  // Several at once, only from the user who asks
+  for (const id of ['match-0001', 'match-0002', 'match-0003']) await call(ana, 'POST', 'matches', { ...match, id });
+  const ids = ['match-0001', 'match-0002'];
+  assert.equal((await call(ana, 'POST', 'matches/delete', { ids: [...ids, 'a/b'] })).status, 400);
+  assert.equal((await call(bob, 'POST', 'matches/delete', { ids })).status, 204);
+  assert.equal((await call(ana, 'GET', 'matches')).data.length, 3);
+  assert.equal((await call(ana, 'POST', 'matches/delete', { ids })).status, 204);
+  assert.deepEqual((await call(ana, 'GET', 'matches')).data.map(({ id }) => id), ['match-0003']);
 
   // Decks: Scryfall is replaced so the test does not depend on it
   const realFetch = globalThis.fetch;

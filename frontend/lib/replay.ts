@@ -72,7 +72,9 @@ function readMatch(header: Json, lines: Json[]): Match {
     if (!names.has(card.id)) names.set(card.id, card.name);
     const name = names.get(card.id)!;
     const side = String(card.ownerId) === me ? cards.mine : cards.theirs;
-    const seen = side.get(name) ?? { name, colors: /^[WUBRG]+$/.test(card.color) ? card.color : '', land: false, drawn: false, played: false };
+    // Phyrexian mana can be paid with life, so it says nothing about the deck's colors
+    const colors = /^[WUBRG]+$/.test(card.color) && !/\/P\}/.test(card.manaCost ?? '') ? card.color : '';
+    const seen = side.get(name) ?? { name, colors, land: false, drawn: false, played: false };
     seen.land ||= !!card.types?.includes('Land');
     seen.drawn ||= !!flags.drawn;
     seen.played ||= !!flags.played;

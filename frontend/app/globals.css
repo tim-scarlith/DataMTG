@@ -151,3 +151,14 @@ summary .grow { flex: 1 1 8em; min-width: 8em; }
 .illegal ul { list-style: disc; padding-left: 20px; }
 ::placeholder { color: var(--muted); opacity: 0.8; }
 .worst tr:has(+ .card-decks) td { border-bottom: 0; padding-bottom: 0; }
+
+/* Meta decks */
+.meta { display: grid; gap: 4px; margin-top: 4px; }
+.meta summary { display: list-item; padding: 2px 0; color: var(--series-1); }
+.meta details details { padding-left: 12px; }
+.card-list { columns: 190px; margin-bottom: 8px; }
+.picked .card-list li { display: block; padding: 0; }
+.meta-deck { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .meta-deck { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+tr[aria-current] { background: var(--page); font-weight: 600; }
+.picked li:has(.meta) { align-items: start; }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useI18n } from '@/lib/i18n';
 import type { PickedCard } from '@/lib/session';
 import { cardKey } from '@/lib/stats';
@@ -12,12 +12,14 @@ interface Props {
   onChange: (cards: PickedCard[]) => void;
   suggestions: string[];
   askCopies?: boolean;
+  deckOnly?: boolean; // cards and copies come from the decklist
   deckCards?: DeckCard[];
+  details?: (name: string) => ReactNode; // shown under each card
 }
 
 const MAX_COPIES = 4;
 
-export default function CardPicker({ title, cards, onChange, suggestions, askCopies, deckCards }: Props) {
+export default function CardPicker({ title, cards, onChange, suggestions, askCopies, deckOnly, deckCards, details }: Props) {
   const { t } = useI18n();
   const listId = useId();
   const [name, setName] = useState('');
@@ -28,7 +30,7 @@ export default function CardPicker({ title, cards, onChange, suggestions, askCop
     const clean = value.trim();
     if (!clean || cards.some((card) => cardKey(card.name) === cardKey(clean))) return;
     const inDeck = deckCards?.find((card) => cardKey(card.name) === cardKey(clean));
-    onChange([...cards, { name: clean, copies: Math.min(MAX_COPIES, inDeck?.count ?? MAX_COPIES) }]);
+    onChange([...cards, { name: clean, copies: inDeck?.count ?? MAX_COPIES }]);
   }
 
   function submit(event: FormEvent) {
@@ -40,7 +42,7 @@ export default function CardPicker({ title, cards, onChange, suggestions, askCop
   return (
     <section className="card stack">
       <h2>{title}</h2>
-      <form className="row" onSubmit={submit}>
+      {!deckOnly && <form className="row" onSubmit={submit}>
         <input
           className="grow"
           list={listId}
@@ -53,7 +55,8 @@ export default function CardPicker({ title, cards, onChange, suggestions, askCop
           {suggestions.map((item) => <option key={item} value={item} />)}
         </datalist>
         <button>{t('add')}</button>
-      </form>
+      </form>}
+      {deckOnly && !deckCards && <p className="muted">{t('chooseDeck')}</p>}
       {deckCards && (
         <select value="" aria-label={t('addFromDeck')} onChange={(event) => addCard(event.target.value)}>
           <option value="">{t('addFromDeck')}</option>
@@ -64,8 +67,9 @@ export default function CardPicker({ title, cards, onChange, suggestions, askCop
         {cards.map((card) => (
           <li key={card.name}>
             <span className="grow">
-              {card.name}
+              {deckOnly && `${card.copies}× `}{card.name}
               {!known.has(cardKey(card.name)) && <small className="error unknown">{t('unknownCard')}</small>}
+              {details?.(card.name)}
             </span>
             {askCopies && (
               <select

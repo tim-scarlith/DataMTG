@@ -4,8 +4,8 @@ Status: `pending` | `in progress` | `done`
 
 ## Current state
 - Active task: none
-- Stopped at: deck profiles published
-- Next step: user picks the next feature (see Ideas)
+- Stopped at: meta decks from mtgtop8 (Modern)
+- Next step: user decides whether to add the other formats
 
 ## Tasks
 | ID | Task | Status | Stage / notes |
@@ -28,6 +28,11 @@ Status: `pending` | `in progress` | `done`
 | 19 | Opponent deck identification and best/worst matchups | done | `frontend/lib/archetypes.ts` |
 | 20 | Deck list filters, deck uploads only inside the profile, 500 matches per deck | done | Limit in `frontend/lib/decks.ts` |
 | 21 | Opponent decks listed under each card I lose to | done | |
+| 22 | Delete a deck's matches from a date on | done | In the deck profile; `POST /api/matches/delete` |
+| 23 | Opponent decks named like mtgtop8, color fix and generic decks | done | `frontend/lib/reference.ts`, `archetypes.ts`; Modern only |
+| 24 | Dashboard of accounts: no uploads, my cards only from the decklist | done | Guests keep the free search |
+| 25 | Meta decks that play a faced card | done | `frontend/components/MetaDecks.tsx`, main deck only |
+| 26 | Meta page with every tournament list | done | `/meta?deck=...` |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
 | 10 | Connect the real Firebase project | done | Email/password tested end to end; Google tested up to its sign-in window |
 | 11 | Deploy to Netlify | done | Deploys from `tim-scarlith/DataMTG` on every push to `main` |
@@ -36,6 +41,8 @@ Status: `pending` | `in progress` | `done`
 - API: `npm run dev --prefix backend` (port 4000)
 - Web: `npm run dev --prefix frontend` (port 3000)
 - Tests: `npm test --prefix frontend`, `npm run test:emulator --prefix backend` (needs Java)
+
+- Refresh meta decks: `node --env-file=.env scripts/update-reference-decks.js` in `backend`, only when the user asks
 
 ## Definitions
 - Rates are per game, not per match, except "Match win rate".
@@ -59,6 +66,10 @@ Status: `pending` | `in progress` | `done`
 - 2027-01-02: Illegal decks are rejected by the server with the reasons and the formats where they are legal.
 - 2027-01-02: A match is linked to the deck version in use on its date; the user can change it.
 - 2027-01-02: Uploads are never refused. Each deck stores 500 matches: when it is full, the browser deletes the oldest by play date to make room, never the batch just uploaded. Matches without a deck have no limit.
+- 2027-01-02: Tournament decks come from mtgtop8.com (one request every 5 seconds, as its robots.txt asks). mtgdecks.net blocks AI bots: do not use it.
+- 2027-01-02: Tournament decks live in Firestore (`reference/{format}`, public read through the API), not in the app bundle. To add a format: `FORMATS` in the script and `META_FORMATS` in `archetypes.ts`.
+- 2027-01-02: Opponent deck order: closest tournament deck, then MTGOFormatData rules, then its generic decks. Colors ignore Phyrexian mana and a color seen on a single card.
+- 2027-01-02: User decks are never changed automatically.
 - 2026-12-29: Charts are plain HTML/SVG, no chart library.
 
 ## Ideas (not approved)

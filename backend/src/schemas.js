@@ -3,6 +3,10 @@ import { FORMATS } from './legality.js';
 
 export const idSchema = z.string().regex(/^[\w-]{8,64}$/);
 
+export const idsSchema = z.object({ ids: z.array(idSchema).min(1).max(1000) });
+
+export const formatSchema = z.enum(Object.keys(FORMATS));
+
 const name = z.string().min(1).max(200);
 const result = z.enum(['win', 'loss', 'draw']);
 const count = z.number().int().min(0).max(100000);
@@ -48,7 +52,7 @@ const deckCards = z.array(z.object({ name, count: z.number().int().min(1).max(25
 
 export const deckInputSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  format: z.enum(Object.keys(FORMATS)),
+  format: formatSchema,
   main: deckCards.min(1),
   side: deckCards,
 });

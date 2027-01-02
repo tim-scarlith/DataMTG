@@ -4,6 +4,7 @@ import CardPicker from './CardPicker';
 import ImpactChart, { type ImpactRow } from './ImpactChart';
 import MatchList from './MatchList';
 import Matchups from './Matchups';
+import MetaDecks from './MetaDecks';
 import ProbabilityChart from './ProbabilityChart';
 import WorstCards from './WorstCards';
 import { currentVersion, total } from '@/lib/decks';
@@ -23,12 +24,17 @@ const unique = (cards: SeenCard[]) => [...new Set(cards.map((card) => card.name)
 // All the analysis for a group of matches: every match or one deck
 export default function StatsPanel({ matches, scope, deck }: Props) {
   const { t, locale } = useI18n();
-  const { picks, setPicks } = useSession();
-  const { mine: myCards, theirs: theirCards } = picks[scope] ?? { mine: [], theirs: [] };
+  const { isAccount, picks, setPicks } = useSession();
+  const { mine, theirs: theirCards } = picks[scope] ?? { mine: [], theirs: [] };
   const setCards = (next: (typeof picks)[string]) => setPicks((prev) => ({ ...prev, [scope]: next }));
 
   const games = matches.flatMap((match) => match.games);
   const deckCards = deck && currentVersion(deck).main;
+  // With an account, copies always follow the current decklist
+  const myCards = !isAccount ? mine : mine.flatMap(({ name }) => {
+    const card = deckCards?.find((item) => item.name === name);
+    return card ? [{ name, copies: card.count }] : [];
+  });
   const onlyModern = matches.every((match) => match.format === 'Modern');
   const deckSize = deckCards ? total(deckCards) : onlyModern ? 60 : undefined;
 
@@ -95,13 +101,15 @@ export default function StatsPanel({ matches, scope, deck }: Props) {
           onChange={(mine) => setCards({ mine, theirs: theirCards })}
           suggestions={unique(games.flatMap((game) => game.mine))}
           deckCards={deckCards}
-          askCopies
+          askCopies={!isAccount}
+          deckOnly={isAccount}
         />
         <CardPicker
           title={t('theirCards')}
           cards={theirCards}
           onChange={(theirs) => setCards({ mine: myCards, theirs })}
           suggestions={unique(games.flatMap((game) => game.theirs))}
+          details={(name) => <MetaDecks card={name} formats={[...new Set(matches.map((match) => match.format))]} />}
         />
       </div>
       <Matchups matches={matches} />

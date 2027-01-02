@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import type { Deck } from '@/lib/types';
 
-const pages = ['dashboard', 'matches', 'decks'] as const;
+const pages = ['dashboard', 'matches', 'decks', 'meta'] as const;
 
 interface Props {
   children: ReactNode;

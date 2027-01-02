@@ -7,17 +7,19 @@ import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 
 export default function DashboardPage() {
-  return <AppShell><Dashboard /></AppShell>;
+  // With an account, matches are uploaded in their deck or in the match list
+  const { isAccount } = useSession();
+  return <AppShell noUpload={isAccount}><Dashboard /></AppShell>;
 }
 
 function Dashboard() {
   const { t } = useI18n();
-  const { matches, decks } = useSession();
+  const { isAccount, matches, decks } = useSession();
   const [format, setFormat] = useState('');
   const [deckId, setDeckId] = useState('');
 
   if (!matches.length) {
-    return <section className="card"><p>{t('empty')}</p><p className="muted">{t('whereReplays')}</p></section>;
+    return <section className="card"><p>{t(isAccount ? 'emptyAccount' : 'empty')}</p><p className="muted">{t('whereReplays')}</p></section>;
   }
 
   const shown = matches.filter((m) => (!format || m.format === format) && (!deckId || m.deckId === deckId));
@@ -42,7 +44,7 @@ function Dashboard() {
           </label>
         )}
       </div>
-      <StatsPanel matches={shown} scope="all" deck={decks.find((deck) => deck.id === deckId)} />
+      <StatsPanel matches={shown} scope={deckId || 'all'} deck={decks.find((deck) => deck.id === deckId)} />
     </>
   );
 }

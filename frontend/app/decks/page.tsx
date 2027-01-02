@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import DeckForm from '@/components/DeckForm';
 import DeckHistory from '@/components/DeckHistory';
+import DeleteFromDate from '@/components/DeleteFromDate';
 import MatchList from '@/components/MatchList';
 import StatsPanel from '@/components/StatsPanel';
 import { MAX_DECK_MATCHES } from '@/lib/decks';
@@ -129,6 +130,7 @@ function DeckProfile({ deck }: { deck: Deck }) {
         </div>
         {error && <p role="alert" className="error">{t('errorGeneric')}</p>}
         {editing && <DeckForm deck={deck} onSaved={() => setEditing(false)} />}
+        {own.length > 0 && <DeleteFromDate matches={own} />}
         {deck.versions.length > 1 && (
           <label className="inline">
             {t('versionLabel')}

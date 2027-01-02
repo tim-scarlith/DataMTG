@@ -16,10 +16,17 @@ const compact = (rule) => ({
   ...(rule.Variants?.length && { variants: rule.Variants.map(compact) }),
 });
 
+const rulesIn = (folder) => readdirSync(folder).filter((file) => file.endsWith('.json')).sort().map((file) => readJson(join(folder, file)));
+
 const data = {};
 for (const format of FORMATS) {
-  const folder = join(source, 'Formats', format, 'Archetypes');
-  data[format] = readdirSync(folder).sort().map((file) => compact(readJson(join(folder, file))));
-  console.log(format, data[format].length);
+  const folder = join(source, 'Formats', format);
+  data[format] = {
+    rules: rulesIn(join(folder, 'Archetypes')).map(compact),
+    fallbacks: rulesIn(join(folder, 'Fallbacks')).map(({ Name, IncludeColorInName, CommonCards }) => ({
+      name: Name.replace(/^Generic/, ''), color: !!IncludeColorInName, cards: CommonCards,
+    })),
+  };
+  console.log(format, data[format].rules.length, data[format].fallbacks.length);
 }
 writeFileSync(new URL('../lib/archetypes.json', import.meta.url), JSON.stringify(data));

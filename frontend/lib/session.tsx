@@ -2,13 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { loadReference, META_FORMATS } from './archetypes.ts';
 import { excessMatches } from './decks.ts';
 import { auth } from './firebase.ts';
 import type { Deck, DeckCard, Match } from './types.ts';
 
 export interface PickedCard {
   name: string;
-  copies: number; // 1 to 4
+  copies: number;
 }
 
 interface Data {
@@ -114,6 +115,15 @@ function useSessionState() {
     }
   }, [status, data]);
 
+  // Renders again when the tournament decks of a format arrive
+  const [, setLoaded] = useState(0);
+  const formats = [...new Set(data.matches.map((match) => match.format))].sort().join();
+  useEffect(() => {
+    for (const format of formats.split(',').filter((name) => META_FORMATS.includes(name))) {
+      loadReference(format).then((found) => found && setLoaded((count) => count + 1));
+    }
+  }, [formats]);
+
   const isAccount = status === 'account';
 
   // Always the latest list, also between uploads of the same batch
@@ -161,6 +171,11 @@ function useSessionState() {
     setMatches((matches) => matches.filter((match) => match.id !== id));
   }
 
+  async function removeMatches(ids: string[]) {
+    if (isAccount) await api('matches/delete', 'POST', { ids });
+    setMatches((matches) => matches.filter((match) => !ids.includes(match.id)));
+  }
+
   // Decks exist only for accounts
   async function saveDeck(id: string, input: DeckInput) {
     const deck: Deck = await api(`decks/${id}`, 'PUT', input);
@@ -187,7 +202,7 @@ function useSessionState() {
 
   return {
     status, isAccount, ...data, picks, setPicks,
-    addMatch, updateMatch, removeMatch, saveDeck, removeDeck, enterAsGuest, exit, reload: load,
+    addMatch, updateMatch, removeMatch, removeMatches, saveDeck, removeDeck, enterAsGuest, exit, reload: load,
   };
 }
 

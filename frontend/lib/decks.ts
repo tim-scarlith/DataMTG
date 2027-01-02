@@ -15,6 +15,12 @@ export function excessMatches(matches: Match[], deckId: string, uploaded: Set<st
     .slice(0, Math.max(0, own.length - max));
 }
 
+// Matches played on a day (YYYY-MM-DD, local time) or later
+export const playedFrom = (matches: Match[], day: string) => {
+  const start = new Date(`${day}T00:00`);
+  return matches.filter((match) => new Date(match.playedAt) >= start);
+};
+
 export const total = (cards: DeckCard[]) => cards.reduce((sum, card) => sum + card.count, 0);
 
 export const currentVersion = (deck: Deck) => deck.versions[deck.versions.length - 1];

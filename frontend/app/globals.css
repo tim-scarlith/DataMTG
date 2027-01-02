@@ -117,35 +117,29 @@ td { font-variant-numeric: tabular-nums; }
 .scroll { overflow-x: auto; }
 
 /* Charts */
-.impact { display: grid; gap: 2px; }
+.impact { display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.pies { display: grid; gap: 12px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.pie-item { display: flex; align-items: center; gap: 12px; }
+.pie-item > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.pie { width: 84px; height: 84px; flex: none; border-radius: 50%; background: var(--border); }
 .bar-line { display: flex; align-items: center; gap: 8px; }
 .track { flex: 1; min-width: 20px; border-left: 1px solid var(--axis); }
 .fill { height: 14px; border-radius: 0 4px 4px 0; }
 .value { min-width: 2.8em; font-variant-numeric: tabular-nums; }
-.count { min-width: 3.2em; }
 .series-1 { background: var(--series-1); }
 .series-2 { background: var(--series-2); }
-.series-3 { background: var(--series-3); }
-.series-4 { background: var(--series-4); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.9rem; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; }
-svg { width: 100%; height: auto; touch-action: pan-y; }
-svg text { fill: var(--muted); font-size: 13px; }
-svg .grid { stroke: var(--border); }
-svg .axis { stroke: var(--axis); }
-svg polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-svg circle { stroke: var(--surface); stroke-width: 2; }
-.line-1 polyline { stroke: var(--series-1); } .line-1 circle { fill: var(--series-1); }
-.line-2 polyline { stroke: var(--series-2); } .line-2 circle { fill: var(--series-2); }
-.line-3 polyline { stroke: var(--series-3); } .line-3 circle { fill: var(--series-3); }
-.line-4 polyline { stroke: var(--series-4); } .line-4 circle { fill: var(--series-4); }
 summary .grow { flex: 1 1 8em; min-width: 8em; }
-@media (max-width: 720px) {
-  svg text { font-size: 18px; }
-}
 .unknown { display: block; }
-.impact-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
 
 /* Brand */
 .brand { display: flex; align-items: center; gap: 8px; }
 .login-title { display: grid; justify-items: center; text-align: center; gap: 4px; }
+
+/* Draw odds: one column per turn, height relative to 100% */
+.columns { display: grid; grid-template-columns: repeat(10, 1fr); padding: 0; list-style: none; font-size: 0.75rem; text-align: center; font-variant-numeric: tabular-nums; }
+.column { height: 130px; padding-top: 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--axis); }
+.column span { margin-top: -18px; }
+.column div { width: 60%; max-width: 24px; border-radius: 4px 4px 0 0; }
+.axis-title { text-align: center; }

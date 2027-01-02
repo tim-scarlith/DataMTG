@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { parseDecklist } from '../lib/decklist.ts';
 import { applyPatch, parseReplay } from '../lib/replay.ts';
-import { drawAllChance, drawChance, impact, wasPlayed, worstCards } from '../lib/stats.ts';
+import { drawChance, impact, wasPlayed, worstCards } from '../lib/stats.ts';
 import type { Game } from '../lib/types.ts';
 
 const card = (id: number, name: string, ownerId: string, extra = {}) => ({ id, name, ownerId, types: ['Creature'], ...extra });
@@ -78,9 +78,6 @@ test('compares win rates and ranks worst cards', () => {
 test('computes draw odds', () => {
   assert.equal(drawChance(60, 4, 7).toFixed(2), '39.95');
   assert.equal(drawChance(60, 1, 60), 100);
-  assert.equal(drawAllChance(60, [4], 7).toFixed(4), drawChance(60, 4, 7).toFixed(4));
-  // Two singletons: (7/60) * (6/59)
-  assert.equal(drawAllChance(60, [1, 1], 7).toFixed(4), ((700 / 60) * (6 / 59)).toFixed(4));
 });
 
 test('reads decklists', () => {

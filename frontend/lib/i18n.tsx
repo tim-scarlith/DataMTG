@@ -67,15 +67,22 @@ const en = {
   matchupEmpty: 'Add at least one card I use and one card I faced.',
   allMine: 'All my cards',
   allTheirs: 'all of theirs',
-  morePlayed: 'You win more when you play it',
-  lessPlayed: 'You win less when you play it',
-  moreFaced: 'You win more when you face it',
-  lessFaced: 'You win less when you face it',
-  sameRate: 'No difference',
+  gamesWon: 'Games won',
+  gamesNotWon: 'Games not won',
+  // Sentence parts: [against] + result + condition
+  against: 'against {card}, ',
+  wonOf: 'you won {wins} of the {games} games',
+  wonOfOne: 'you won {wins} of 1 game',
+  noGames: 'there are no games yet',
+  whenPlayed: 'where you played {card}',
+  whenNotPlayed: 'where you did not play {card}',
+  whenNotPlayedAll: 'where you did not play all of these: {card}',
+  whenFaced: 'where the opponent showed {card}',
+  whenNotFaced: 'where the opponent did not show {card}',
+  whenNotFacedAll: 'where the opponent did not show all of these: {card}',
   allTogether: 'All together',
   games: 'games',
   smallSample: 'Fewer than 10 games on one side: treat the difference as a hint, not a conclusion.',
-  notComparable: 'Not comparable yet',
   addCardsHint: 'Add cards above to see this chart.',
   probability: 'Chance of drawing each card',
   probabilityHint: 'At least one copy by each of your turns, going first and without mulligans.',
@@ -193,15 +200,21 @@ const es: Record<TextKey, string> = {
   matchupEmpty: 'Añade al menos una carta que uso y una que enfrenté.',
   allMine: 'Todas mis cartas',
   allTheirs: 'todas las suyas',
-  morePlayed: 'Ganas más cuando la juegas',
-  lessPlayed: 'Ganas menos cuando la juegas',
-  moreFaced: 'Ganas más cuando la enfrentas',
-  lessFaced: 'Ganas menos cuando la enfrentas',
-  sameRate: 'Sin diferencia',
+  gamesWon: 'Juegos ganados',
+  gamesNotWon: 'Juegos no ganados',
+  against: 'contra {card} ',
+  wonOf: 'ganaste {wins} de los {games} juegos',
+  wonOfOne: 'ganaste {wins} de 1 juego',
+  noGames: 'aún no hay juegos',
+  whenPlayed: 'en que jugaste {card}',
+  whenNotPlayed: 'en que no jugaste {card}',
+  whenNotPlayedAll: 'en que no jugaste todas estas: {card}',
+  whenFaced: 'en que el rival mostró {card}',
+  whenNotFaced: 'en que el rival no mostró {card}',
+  whenNotFacedAll: 'en que el rival no mostró todas estas: {card}',
   allTogether: 'Todas juntas',
   games: 'juegos',
   smallSample: 'Menos de 10 juegos en uno de los lados: toma la diferencia como pista, no como conclusión.',
-  notComparable: 'Aún no se puede comparar',
   addCardsHint: 'Añade cartas arriba para ver este gráfico.',
   probability: 'Probabilidad de robar cada carta',
   probabilityHint: 'Al menos una copia en cada uno de tus turnos, empezando tú y sin mulligans.',
@@ -258,7 +271,7 @@ const texts = { en, es };
 interface I18n {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: TextKey) => string;
+  t: (key: TextKey, params?: Record<string, string | number>) => string;
 }
 
 const Context = createContext<I18n | null>(null);
@@ -280,9 +293,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLocale(next);
   };
 
-  return (
-    <Context value={{ locale, setLocale: change, t: (key) => texts[locale][key] }}>{children}</Context>
-  );
+  // Replaces {name} placeholders
+  const t: I18n['t'] = (key, params = {}) =>
+    texts[locale][key].replace(/\{(\w+)\}/g, (match, name) => String(params[name] ?? match));
+
+  return <Context value={{ locale, setLocale: change, t }}>{children}</Context>;
 }
 
 export const useI18n = () => useContext(Context)!;

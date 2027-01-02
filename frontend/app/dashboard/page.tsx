@@ -8,7 +8,7 @@ import MatchList from '@/components/MatchList';
 import ProbabilityChart from '@/components/ProbabilityChart';
 import WorstCards from '@/components/WorstCards';
 import { useI18n } from '@/lib/i18n';
-import { useSession, type PickedCard } from '@/lib/session';
+import { useSession } from '@/lib/session';
 import { impact, percent, wasFaced, wasPlayed, winRate, type Rate } from '@/lib/stats';
 import type { Game, SeenCard } from '@/lib/types';
 
@@ -19,7 +19,7 @@ export default function DashboardPage() {
 }
 
 function Dashboard() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { matches, decks, myCards, setMyCards, theirCards, setTheirCards } = useSession();
   const [format, setFormat] = useState('');
   const [deckId, setDeckId] = useState('');
@@ -30,28 +30,49 @@ function Dashboard() {
 
   const shown = matches.filter((m) => (!format || m.format === format) && (!deckId || m.deckId === deckId));
   const games = shown.flatMap((match) => match.games);
-  const facedAll = (game: Game) => theirCards.every((card) => wasFaced(game, card.name));
 
-  function rows(
-    source: Game[],
-    cards: PickedCard[],
-    test: (game: Game, name: string) => boolean,
-    allLabel = t('allTogether'),
-  ): ImpactRow[] {
-    const list = cards.map(({ name }) => ({ name, ...impact(source, (game) => test(game, name)) }));
-    if (cards.length > 1) {
-      const all = impact(source, (game) => cards.every((card) => test(game, card.name)));
-      list.push({ name: allLabel, ...all });
+  const join = (names: string[]) => new Intl.ListFormat(locale).format(names);
+
+  function sentence(rate: Rate, condition: string, rivals: string[]) {
+    const result = t(rate.games === 0 ? 'noGames' : rate.games === 1 ? 'wonOfOne' : 'wonOf', { ...rate });
+    const text = `${rivals.length ? t('against', { card: join(rivals) }) : ''}${result} ${condition}.`;
+    return text[0].toUpperCase() + text.slice(1);
+  }
+
+  // One row per card, plus one for all of them together
+  function rows(source: Game[], side: 'mine' | 'theirs', allLabel: string, rivals: string[] = []): ImpactRow[] {
+    const mine = side === 'mine';
+    const test = mine ? wasPlayed : wasFaced;
+    const names = (mine ? myCards : theirCards).map((card) => card.name);
+
+    function row(label: string, cards: string[]): ImpactRow {
+      const result = impact(source, (game) => cards.every((name) => test(game, name)));
+      const card = join(cards);
+      const yes = t(mine ? 'whenPlayed' : 'whenFaced', { card });
+      const no = cards.length > 1
+        ? t(mine ? 'whenNotPlayedAll' : 'whenNotFacedAll', { card })
+        : t(mine ? 'whenNotPlayed' : 'whenNotFaced', { card });
+      return {
+        name: label,
+        sides: [
+          { label: t(mine ? 'played' : 'faced'), rate: result.with, text: sentence(result.with, yes, rivals) },
+          { label: t(mine ? 'notPlayed' : 'notFaced'), rate: result.without, text: sentence(result.without, no, rivals) },
+        ],
+      };
     }
-    return list;
+
+    const list = names.map((name) => row(name, [name]));
+    return names.length > 1 ? [...list, row(allLabel, names)] : list;
   }
 
   // My cards, limited to games where the opponent showed theirs
   function matchupRows(): ImpactRow[] {
-    const against = (label: string, source: Game[]) =>
-      rows(source, myCards, wasPlayed, t('allMine')).map((row) => ({ ...row, name: `${row.name} vs ${label}` }));
-    const list = theirCards.flatMap(({ name }) => against(name, games.filter((game) => wasFaced(game, name))));
-    return theirCards.length > 1 ? [...list, ...against(t('allTheirs'), games.filter(facedAll))] : list;
+    const against = (label: string, rivals: string[]) =>
+      rows(games.filter((game) => rivals.every((name) => wasFaced(game, name))), 'mine', t('allMine'), rivals)
+        .map((row) => ({ ...row, name: `${row.name} vs ${label}` }));
+    const names = theirCards.map((card) => card.name);
+    const list = names.flatMap((name) => against(name, [name]));
+    return names.length > 1 ? [...list, ...against(t('allTheirs'), names)] : list;
   }
 
   const tile = (label: string, rate: Rate) => (
@@ -103,10 +124,6 @@ function Dashboard() {
       <ImpactChart
         title={t('matchup')}
         hint={t('matchupHint')}
-        withLabel={t('played')}
-        withoutLabel={t('notPlayed')}
-        moreText={t('morePlayed')}
-        lessText={t('lessPlayed')}
         emptyText={t('matchupEmpty')}
         rows={matchupRows()}
       />
@@ -114,22 +131,18 @@ function Dashboard() {
         <ImpactChart
           title={t('impactMine')}
           hint={t('impactMineHint')}
-          withLabel={t('played')}
-          withoutLabel={t('notPlayed')}
-          moreText={t('morePlayed')}
-          lessText={t('lessPlayed')}
-          rows={rows(games, myCards, wasPlayed)}
+          rows={rows(games, 'mine', t('allTogether'))}
         />
         <ImpactChart
           title={t('impactTheirs')}
           hint={t('impactTheirsHint')}
-          withLabel={t('faced')}
-          withoutLabel={t('notFaced')}
-          moreText={t('moreFaced')}
-          lessText={t('lessFaced')}
-          rows={rows(games, theirCards, wasFaced)}
+          rows={rows(games, 'theirs', t('allTogether'))}
         />
-        <ProbabilityChart cards={myCards} games={games} />
+        <ProbabilityChart
+          cards={myCards}
+          games={games}
+          fixedDeckSize={shown.every((match) => match.format === 'Modern') ? 60 : undefined}
+        />
         <WorstCards games={games} />
       </div>
       <section className="card stack">

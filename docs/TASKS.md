@@ -48,6 +48,7 @@ Status: `pending` | `in progress` | `done`
 - 2026-12-29: Copies per card go from 1 to 4 and default to the decklist count, or 4.
 - 2026-12-29: Matchup chart (my cards vs. opponent cards) replaced the "only games vs." checkbox.
 - 2027-01-02: Deck size is always 60 when only Modern matches are shown; otherwise the user picks it (default 60).
+- 2027-01-02: `firebase-admin` must be bundled by esbuild (no `external_node_modules`): Netlify cannot `require()` its ESM dependencies.
 - 2026-12-29: Charts are plain HTML/SVG, no chart library.
 
 ## Ideas (not approved)

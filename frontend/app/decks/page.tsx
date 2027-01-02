@@ -7,8 +7,9 @@ import AppShell from '@/components/AppShell';
 import DeckForm from '@/components/DeckForm';
 import DeckHistory from '@/components/DeckHistory';
 import DeleteFromDate from '@/components/DeleteFromDate';
-import MatchList from '@/components/MatchList';
+import MatchPanel from '@/components/MatchPanel';
 import StatsPanel from '@/components/StatsPanel';
+import Tabs from '@/components/Tabs';
 import { MAX_DECK_MATCHES } from '@/lib/decks';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -141,18 +142,18 @@ function DeckProfile({ deck }: { deck: Deck }) {
           </label>
         )}
       </section>
-      {shown.length ? (
-        <>
-          <StatsPanel matches={shown} scope={deck.id} deck={deck} />
-          <section className="card stack">
-            <h2>{t('matches')}</h2>
-            <MatchList matches={shown} />
-          </section>
-        </>
-      ) : (
-        <section className="card"><p>{t('deckNoMatches')}</p></section>
-      )}
-      <DeckHistory deck={deck} />
+      <Tabs
+        tabs={[
+          {
+            label: t('stats'),
+            content: shown.length
+              ? <StatsPanel matches={shown} scope={deck.id} deck={deck} />
+              : <section className="card"><p>{t('deckNoMatches')}</p></section>,
+          },
+          { label: `${t('matches')} (${shown.length})`, content: <MatchPanel matches={shown} hideDeck /> },
+          { label: `${t('history')} (${deck.versions.length})`, content: <DeckHistory deck={deck} /> },
+        ]}
+      />
     </>
   );
 }

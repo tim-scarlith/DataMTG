@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { identifyDeck } from '../lib/archetypes.ts';
 import { parseDecklist } from '../lib/decklist.ts';
-import { diffCards, excessMatches, playedFrom, versionAt } from '../lib/decks.ts';
+import { diffCards, excessMatches, playedBetween, playedFrom, versionAt } from '../lib/decks.ts';
 import { applyPatch, parseReplay } from '../lib/replay.ts';
 import { closestDeck, decksWith, readReference } from '../lib/reference.ts';
 import { drawChance, impact, matchups, wasPlayed, worstCards } from '../lib/stats.ts';
@@ -118,11 +118,13 @@ test('names deck colors and falls back to generic decks', () => {
 test('finds the closest tournament deck', () => {
   const list = (id: number, main: number[][], side: number[][] = []) =>
     ({ id, eventId: 1, player: 'P', event: 'E', place: '1', date: '2026-12-30', main, side });
+  const info = { played: 1, top: [], colors: '', art: null, artist: null };
   const reference = readReference({
+    total: 2,
     cards: ['A', 'B', 'C', 'D', 'Lórien', 'Fire / Ice'],
     decks: [
-      { name: 'One', lists: [list(2, [[0, 4], [1, 4], [2, 4], [3, 4]]), list(1, [[0, 4], [1, 4], [2, 4]], [[3, 2]])] },
-      { name: 'Two', lists: [list(3, [[0, 4], [3, 1], [4, 4]], [[5, 2]])] },
+      { ...info, name: 'One', lists: [list(2, [[0, 4], [1, 4], [2, 4], [3, 4]]), list(1, [[0, 4], [1, 4], [2, 4]], [[3, 2]])] },
+      { ...info, name: 'Two', lists: [list(3, [[0, 4], [3, 1], [4, 4]], [[5, 2]])] },
     ],
   });
   const closest = (...names: string[]) => closestDeck(reference, names.map((name) => ({ name })));
@@ -154,6 +156,8 @@ test('finds matches from a day on', () => {
     .map((date, id) => ({ id: String(id), playedAt: date.toISOString() })) as Match[];
   assert.deepEqual(playedFrom(list, '2026-01-02').map((match) => match.id), ['1', '2']);
   assert.deepEqual(playedFrom(list, ''), []);
+  const between = (from: string, to: string) => playedBetween(list, from, to).map((match) => match.id).join('');
+  assert.deepEqual([between('', ''), between('2026-01-01', '2026-01-02'), between('', '2026-01-01'), between('2026-01-03', '')], ['012', '01', '0', '2']);
 });
 
 test('limits the matches of a deck', () => {

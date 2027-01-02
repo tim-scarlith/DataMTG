@@ -3,14 +3,13 @@
 import { useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { archetypeNames, opponentDeck } from '@/lib/archetypes';
-import { versionAt } from '@/lib/decks';
 import { useSession } from '@/lib/session';
 import type { Match, SeenCard } from '@/lib/types';
 
 const names = (cards: SeenCard[]) =>
   [...cards].sort((a, b) => Number(a.land) - Number(b.land)).map((card) => card.name).join(', ');
 
-export default function MatchList({ matches }: { matches: Match[] }) {
+export default function MatchList({ matches, hideDeck }: { matches: Match[]; hideDeck?: boolean }) {
   const { t, locale } = useI18n();
   const { decks, removeMatch, updateMatch } = useSession();
   const [error, setError] = useState(false);
@@ -36,7 +35,7 @@ export default function MatchList({ matches }: { matches: Match[] }) {
               <details>
                 <summary>
                   <span className={`badge ${match.result}`}>{t(match.result)} {score('win')}–{score('loss')}</span>
-                  <span className="grow">vs <b>{match.opponent}</b> · {rival ?? t('unknownDeck')}</span>
+                  <span className="grow">{deck && !hideDeck && `${deck.name} `}vs <b>{match.opponent}</b> · {rival ?? t('unknownDeck')}</span>
                   <span className="muted small">
                     {match.format} · {new Date(match.playedAt).toLocaleDateString(locale)} ·{' '}
                     {Math.round(match.durationMs / 60000)} min
@@ -73,22 +72,8 @@ export default function MatchList({ matches }: { matches: Match[] }) {
                     <button>{t('correct')}</button>
                   </form>
                   <div className="row between">
-                    {decks.length > 0 && <div className="row"><label className="inline">
-                      {t('deck')}
-                      <select
-                        value={deck?.id ?? ''}
-                        onChange={(event) => {
-                          const next = decks.find((item) => item.id === event.target.value);
-                          run(updateMatch(match.id, {
-                            deckId: next?.id ?? null,
-                            deckVersion: next ? versionAt(next, match.playedAt).number : null,
-                          }));
-                        }}
-                      >
-                        <option value="">{t('noDeck')}</option>
-                        {decks.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
-                      </select>
-                    </label>
+                    <div className="row">
+                    <span>{t('deck')}: <b>{deck?.name ?? t('noDeck')}</b></span>
                     {deck && deck.versions.length > 1 && (
                       <label className="inline">
                         {t('versionLabel')}
@@ -99,7 +84,8 @@ export default function MatchList({ matches }: { matches: Match[] }) {
                           {deck.versions.map(({ number }) => <option key={number} value={number}>{number}</option>)}
                         </select>
                       </label>
-                    )}</div>}
+                    )}
+                    </div>
                     <button
                       className="danger"
                       onClick={() => confirm(t('confirmDelete')) && run(removeMatch(match.id))}

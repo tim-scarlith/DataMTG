@@ -23,12 +23,14 @@ export const META_FORMATS = ['Modern'];
 
 // Loaded from the API only when needed; without them, the rules are used
 const reference: Record<string, Reference> = {};
+// Raise it when the data changes shape, so browsers drop their saved copy
+const DATA_VERSION = 2;
 const requests: Record<string, Promise<Reference | null>> = {};
 
 export function loadReference(format: string): Promise<Reference | null> {
   requests[format] ??= (async () => {
     try {
-      const response = await fetch(`/api/reference/${encodeURIComponent(format)}`);
+      const response = await fetch(`/api/reference/${encodeURIComponent(format)}?v=${DATA_VERSION}`);
       if (!response.ok) throw new Error(String(response.status));
       const data = await response.json();
       if (data) reference[format] = readReference(data);

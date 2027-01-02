@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import AppShell from '@/components/AppShell';
+import MatchPanel from '@/components/MatchPanel';
 import StatsPanel from '@/components/StatsPanel';
+import Tabs from '@/components/Tabs';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 
@@ -44,7 +46,15 @@ function Dashboard() {
           </label>
         )}
       </div>
-      <StatsPanel matches={shown} scope={deckId || 'all'} deck={decks.find((deck) => deck.id === deckId)} />
+      <Tabs
+        tabs={[
+          {
+            label: t('stats'),
+            content: <StatsPanel matches={shown} scope={deckId || 'all'} deck={decks.find((deck) => deck.id === deckId)} />,
+          },
+          { label: `${t('matches')} (${shown.length})`, content: <MatchPanel matches={shown} /> },
+        ]}
+      />
     </>
   );
 }

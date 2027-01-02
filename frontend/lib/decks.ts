@@ -21,6 +21,13 @@ export const playedFrom = (matches: Match[], day: string) => {
   return matches.filter((match) => new Date(match.playedAt) >= start);
 };
 
+// Both days included; an empty day is no limit
+export function playedBetween(matches: Match[], from: string, to: string): Match[] {
+  const start = new Date(`${from}T00:00`);
+  const end = new Date(`${to}T23:59:59.999`);
+  return matches.filter(({ playedAt }) => (!from || new Date(playedAt) >= start) && (!to || new Date(playedAt) <= end));
+}
+
 export const total = (cards: DeckCard[]) => cards.reduce((sum, card) => sum + card.count, 0);
 
 export const currentVersion = (deck: Deck) => deck.versions[deck.versions.length - 1];

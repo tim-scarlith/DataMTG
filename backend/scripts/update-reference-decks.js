@@ -1,8 +1,9 @@
 // Saves recent mtgtop8.com tournament decks in Firestore (reference/{format})
 // Usage: node --env-file=.env scripts/update-reference-decks.js (about 30 minutes the first time; decks already read are kept in .cache)
-// --build skips the download and only uses .cache
+// --download only fills .cache; --build only saves what .cache has
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { db } from '../src/firebase.js';
+import { fetchCards, key } from '../src/legality.js';
 
 // Format name -> mtgtop8 format and "Last 2 Months" period
 const FORMATS = { Modern: { code: 'MO', period: 51 } };
@@ -14,9 +15,10 @@ const cache = new URL('../.cache/mtgtop8/', import.meta.url);
 mkdirSync(cache, { recursive: true });
 
 let last = 0;
-async function get(path) {
+async function get(path, page = 1) {
   await new Promise((resolve) => setTimeout(resolve, Math.max(0, last + DELAY - Date.now())));
   const response = await fetch(`https://mtgtop8.com/${path}`, {
+    ...(page > 1 && { method: 'POST', body: new URLSearchParams({ current_page: page }) }),
     headers: { 'User-Agent': 'mtg-deck-checker/1.0' },
     signal: AbortSignal.timeout(30000),
   });
@@ -44,48 +46,113 @@ function readRows(page) {
   });
 }
 
+// Every list of an archetype, newest first: they come in pages of 20
+async function readArchetype(path) {
+  const rows = new Map();
+  for (let page = 1; ; page++) {
+    const before = rows.size;
+    const found = readRows(await get(path, page));
+    for (const row of found) rows.set(row.id, row);
+    if (found.length < 20 || rows.size === before) return [...rows.values()];
+  }
+}
+
 async function download(format, { code, period }) {
+  const rows = new Map();
   const lists = new Map();
   const home = await get(`format?f=${code}&meta=${period}`);
   const archetypes = [...new Set([...home.matchAll(/archetype\?a=(\d+)/g)].map((match) => match[1]))];
   for (const archetype of archetypes) {
     const perName = {};
-    const chosen = readRows(await get(`archetype?a=${archetype}&meta=${period}&f=${code}`))
+    const all = await readArchetype(`archetype?a=${archetype}&meta=${period}&f=${code}`);
+    for (const row of all) rows.set(row.id, row);
+    // The newest list of every deck, and some more of the most recent ones
+    const chosen = all
       .filter(({ name }) => (perName[name] = (perName[name] ?? 0) + 1) <= PER_NAME)
-      .slice(0, PER_ARCHETYPE);
+      .filter((row, i, list) => i < PER_ARCHETYPE || list.findIndex(({ name }) => name === row.name) === i);
     for (const list of chosen) {
       if (!existsSync(deckFile(list.id))) writeFileSync(deckFile(list.id), await get(`mtgo?d=${list.id}`));
       lists.set(list.id, list);
     }
-    console.log(format, archetype, chosen.length);
+    console.log(format, archetype, all.length, chosen.length);
   }
   if (!lists.size) throw new Error(`${format}: no lists found, the site may have changed`);
-  writeFileSync(listsFile(format), JSON.stringify([...lists.values()]));
+  const played = {}; // deck name -> lists in the period, downloaded or not
+  for (const { name } of rows.values()) played[name] = (played[name] ?? 0) + 1;
+  writeFileSync(listsFile(format), JSON.stringify({ played, lists: [...lists.values()] }));
 }
 
-// { cards: names, decks: [{ name, lists: newest first, with cards as [card index, copies] }] }
-function build(format) {
-  const cards = [];
-  const ids = new Map();
-  const read = (text) => [...text.matchAll(/^(\d+) (.+?)\s*$/gm)].map(([, count, name]) => {
-    if (!ids.has(name)) ids.set(name, cards.push(name) - 1);
-    return [ids.get(name), Number(count)];
-  });
+// Curly quotes and dashes of Windows-1252, which Node decodes as control characters
+const tidy = (text) => text.replace(/[\x91\x92]/g, "'").replace(/[\x93\x94]/g, '"').replace(/[\x96\x97]/g, '-').replace(/[\x80-\x9f]/g, '');
+
+const words = (text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g));
+
+// Three cards that tell the deck apart, its colors and the art of the first card
+function describe(name, lists, all, cards) {
+  const info = (card) => cards.get(key(card.split('/')[0]));
+  const share = (group, card) => group.filter(({ main }) => main.has(card)).length / group.length;
+  const spells = [...new Set(lists.flatMap(({ main }) => [...main.keys()]))]
+    .filter((card) => info(card) && !/\bLand\b/.test(info(card).type_line.split('//')[0]));
+  const inName = words(name);
+  const score = (card) => {
+    const own = share(lists, card);
+    const copies = lists.reduce((sum, { main }) => sum + (main.get(card) ?? 0), 0) / lists.length;
+    const named = [...words(card)].some((word) => inName.has(word));
+    return own * Math.log(own / share(all, card)) * Math.min(copies, 4) * (named ? 2 : 1);
+  };
+  const top = spells.map((card) => [card, score(card)]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([card]) => card);
+
+  // Phyrexian mana and colors with a couple of cards do not count
+  const copiesOf = (color) => [...lists[0].main].reduce((sum, [card, count]) => {
+    const cost = spells.includes(card) ? info(card).mana_cost ?? info(card).card_faces?.[0].mana_cost ?? '' : '';
+    return sum + (cost.replace(/\{[^}]*\/P\}/g, '').includes(color) ? count : 0);
+  }, 0);
+  const first = top[0] && info(top[0]);
+  const face = first?.image_uris ? first : first?.card_faces?.[0];
+  return {
+    top,
+    colors: [...'WUBRG'].filter((color) => copiesOf(color) >= 3).join(''),
+    art: face?.image_uris?.art_crop ?? null,
+    artist: face?.artist ?? null,
+  };
+}
+
+// { cards: names, total, decks: [{ name, played, top, colors, art, artist, lists }] }, most played first
+// Lists go newest first, with cards as [card index, copies]
+async function build(format) {
+  const { played, lists } = JSON.parse(readFileSync(listsFile(format), 'utf8'));
+  lists.sort((x, y) => y.date.localeCompare(x.date) || y.id - x.id);
+  const read = (text) => new Map([...text.matchAll(/^(\d+) (.+?)\s*$/gm)].map(([, count, name]) => [name, Number(count)]));
   const decks = new Map();
-  const lists = JSON.parse(readFileSync(listsFile(format), 'utf8'));
-  for (const { name, ...list } of lists.sort((x, y) => y.date.localeCompare(x.date) || y.id - x.id)) {
+  for (const list of lists) {
     const [main, side = ''] = readFileSync(deckFile(list.id), 'utf8').split(/^Sideboard\s*$/m);
-    if (!decks.has(name)) decks.set(name, []);
-    decks.get(name).push({ ...list, main: read(main), side: read(side) });
+    Object.assign(list, { main: read(main), side: read(side) });
+    decks.set(list.name, [...(decks.get(list.name) ?? []), list]);
   }
-  console.log(format, 'lists:', lists.length, 'decks:', decks.size, 'cards:', cards.length);
-  return { cards, decks: [...decks].map(([name, lists]) => ({ name, lists })).sort((x, y) => x.name.localeCompare(y.name)) };
+  const names = [...new Set(lists.flatMap(({ main, side }) => [...main.keys(), ...side.keys()]))];
+  const cards = await fetchCards(names.map((name) => name.split('/')[0]));
+  const ids = new Map(names.map((name, id) => [name, id]));
+  const zone = (list) => [...list].map(([name, count]) => [ids.get(name), count]);
+  const result = [...decks].map(([name, own]) => ({
+    name,
+    played: played[name],
+    ...describe(name, own, lists, cards),
+    lists: own.map(({ name, main, side, ...list }) => ({ ...list, player: tidy(list.player), event: tidy(list.event), main: zone(main), side: zone(side) })),
+  }));
+  const total = Object.values(played).reduce((sum, count) => sum + count, 0);
+  console.log(format, 'played:', total, 'lists:', lists.length, 'decks:', decks.size, 'cards:', names.length);
+  return { cards: names, total, decks: result.sort((x, y) => y.played - x.played || x.name.localeCompare(y.name)) };
+}
+
+if (process.argv.includes('--download')) {
+  for (const [format, options] of Object.entries(FORMATS)) await download(format, options);
+  process.exit();
 }
 
 for (const [format, options] of Object.entries(FORMATS)) {
   if (!process.argv.includes('--build')) await download(format, options);
   // Saved as text: Firestore does not support nested arrays and limits documents to 1 MB
-  const data = JSON.stringify(build(format));
+  const data = JSON.stringify(await build(format));
   await db.collection('reference').doc(format).set({ data, updatedAt: new Date().toISOString() });
   console.log(format, 'saved:', Math.round(data.length / 1024), 'KB');
 }

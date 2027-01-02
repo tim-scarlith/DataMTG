@@ -2,7 +2,6 @@
 
 import CardPicker from './CardPicker';
 import ImpactChart, { type ImpactRow } from './ImpactChart';
-import MatchList from './MatchList';
 import Matchups from './Matchups';
 import MetaDecks from './MetaDecks';
 import ProbabilityChart from './ProbabilityChart';
@@ -137,10 +136,6 @@ export default function StatsPanel({ matches, scope, deck }: Props) {
         />
         <WorstCards matches={matches} />
       </div>
-      <section className="card stack">
-        <h2>{t('lostMatches')}</h2>
-        <MatchList matches={matches.filter((match) => match.result === 'loss')} />
-      </section>
     </>
   );
 }

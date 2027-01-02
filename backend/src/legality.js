@@ -14,7 +14,7 @@ export const FORMATS = {
 };
 
 // Ignores case and accents
-const key = (name) => name.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+export const key = (name) => name.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 
 // Returns a map from any face or full name to the Scryfall card
 export async function fetchCards(names) {

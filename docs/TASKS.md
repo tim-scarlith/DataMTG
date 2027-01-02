@@ -33,6 +33,9 @@ Status: `pending` | `in progress` | `done`
 | 24 | Dashboard of accounts: no uploads, my cards only from the decklist | done | Guests keep the free search |
 | 25 | Meta decks that play a faced card | done | `frontend/components/MetaDecks.tsx`, main deck only |
 | 26 | Meta page with every tournament list | done | `/meta?deck=...` |
+| 27 | Meta page as tiles: art, colors, key cards, popularity, format selector | done | Win rate pending a decision |
+| 28 | Tabs in the dashboard and deck profile; one match list with filters | done | `Tabs.tsx`, `MatchPanel.tsx` |
+| 29 | Match rows show my deck; its deck is read-only | done | To assign one, upload the file from the deck profile |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
 | 10 | Connect the real Firebase project | done | Email/password tested end to end; Google tested up to its sign-in window |
 | 11 | Deploy to Netlify | done | Deploys from `tim-scarlith/DataMTG` on every push to `main` |
@@ -69,6 +72,8 @@ Status: `pending` | `in progress` | `done`
 - 2027-01-02: Tournament decks come from mtgtop8.com (one request every 5 seconds, as its robots.txt asks). mtgdecks.net blocks AI bots: do not use it.
 - 2027-01-02: Tournament decks live in Firestore (`reference/{format}`, public read through the API), not in the app bundle. To add a format: `FORMATS` in the script and `META_FORMATS` in `archetypes.ts`.
 - 2027-01-02: Opponent deck order: closest tournament deck, then MTGOFormatData rules, then its generic decks. Colors ignore Phyrexian mana and a color seen on a single card.
+- 2027-01-02: Meta share counts every mtgtop8 list of the last two months; only up to 8 lists per name are stored.
+- 2027-01-02: No win rates from mtgo.com: its terms seem to forbid scraping. mtgtop8 only publishes final places.
 - 2027-01-02: User decks are never changed automatically.
 - 2026-12-29: Charts are plain HTML/SVG, no chart library.
 

@@ -9,10 +9,20 @@ interface ListInfo {
   date: string; // YYYY-MM-DD
 }
 
+interface DeckInfo {
+  name: string;
+  played: number; // lists in the period, also the ones not stored
+  top: string[]; // cards that tell the deck apart
+  colors: string;
+  art: string | null;
+  artist: string | null;
+}
+
 // As stored by backend/scripts/update-reference-decks.js; cards are [card index, copies]
 export interface ReferenceData {
   cards: string[];
-  decks: { name: string; lists: (ListInfo & { main: number[][]; side: number[][] })[] }[];
+  total: number; // lists in the period
+  decks: (DeckInfo & { lists: (ListInfo & { main: number[][]; side: number[][] })[] })[]; // most played first
 }
 
 export interface MetaList extends ListInfo {
@@ -20,14 +30,14 @@ export interface MetaList extends ListInfo {
   side: DeckCard[];
 }
 
-export interface MetaDeck {
-  name: string;
+export interface MetaDeck extends DeckInfo {
   lists: MetaList[]; // newest first
   cards: Map<string, number>; // card key -> lists with it
   mainCards: Map<string, number>;
 }
 
 export interface Reference {
+  total: number;
   decks: MetaDeck[];
   size: number; // lists of all decks
   usage: Map<string, number>; // card key -> lists with it
@@ -51,16 +61,19 @@ function count(lists: DeckCard[][]): Map<string, number> {
   return result;
 }
 
-export function readReference({ cards, decks }: ReferenceData): Reference {
+export function readReference({ cards, total, decks }: ReferenceData): Reference {
   const read = (list: number[][]) => list.map(([id, copies]) => ({ name: cards[id], count: copies }));
-  const result = decks.map(({ name, lists }) => {
+  const result = decks.map(({ lists, ...rest }) => {
+    // Data saved by an older script lacks these
+    const info = { ...rest, played: rest.played ?? lists.length, top: rest.top ?? [], colors: rest.colors ?? '' };
     const full = lists.map((list) => ({ ...list, main: read(list.main), side: read(list.side) }));
     return {
-      name, lists: full, cards: count(full.map(({ main, side }) => [...main, ...side])), mainCards: count(full.map(({ main }) => main)),
+      ...info, lists: full, cards: count(full.map(({ main, side }) => [...main, ...side])), mainCards: count(full.map(({ main }) => main)),
     };
   });
+  result.sort((a, b) => b.played - a.played || a.name.localeCompare(b.name));
   const all = result.flatMap((deck) => deck.lists);
-  return { decks: result, size: all.length, usage: count(all.map(({ main, side }) => [...main, ...side])) };
+  return { total: total ?? all.length, decks: result, size: all.length, usage: count(all.map(({ main, side }) => [...main, ...side])) };
 }
 
 // Tournament decks that play a card in the main deck, most used first
@@ -78,8 +91,8 @@ export function closestDeck({ decks, size, usage }: Reference, seenCards: Pick<S
 
   let best = { name: '', score: -Infinity, coverage: 0 };
   for (const deck of decks) {
-    // Cards typical of a deck count more than cards every deck plays
-    let score = 0;
+    // Cards typical of a deck count more than cards every deck plays; popular decks are likelier
+    let score = Math.log(deck.played);
     let common = 0;
     for (const card of seen) {
       if (!usage.has(card)) continue;

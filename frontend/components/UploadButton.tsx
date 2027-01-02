@@ -3,34 +3,41 @@
 import { useState, type ChangeEvent } from 'react';
 import { isTextKey, useI18n, type TextKey } from '@/lib/i18n';
 import { parseReplay, ReplayError } from '@/lib/replay';
+import { versionAt } from '@/lib/decks';
 import { useSession } from '@/lib/session';
+import type { Deck } from '@/lib/types';
 
 interface Report {
   file: string;
   status: TextKey;
 }
 
-export default function UploadButton() {
+export default function UploadButton({ deck: fixedDeck }: { deck?: Deck }) {
   const { t } = useI18n();
-  const { matches, decks, add } = useSession();
+  const { matches, decks, addMatch, updateMatch } = useSession();
   const [deckId, setDeckId] = useState('');
   const [busy, setBusy] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
-    const known = new Set(matches.map((match) => match.id));
+    const deck = fixedDeck ?? decks.find((item) => item.id === deckId);
+    const known = new Map(matches.map((match) => [match.id, match.deckId]));
     const results: Report[] = [];
     setBusy(true);
     for (const file of input.files ?? []) {
       let status: TextKey = 'uploaded';
       try {
         const match = await parseReplay(file);
-        if (known.has(match.id)) status = 'duplicate';
-        else {
-          await add('matches', { ...match, deckId: deckId || null });
-          known.add(match.id);
-        }
+        const link = deck
+          ? { deckId: deck.id, deckVersion: versionAt(deck, match.playedAt).number }
+          : { deckId: null, deckVersion: null };
+        if (!known.has(match.id)) await addMatch({ ...match, ...link });
+        else if (fixedDeck && known.get(match.id) !== fixedDeck.id) {
+          await updateMatch(match.id, link);
+          status = 'assigned';
+        } else status = 'duplicate';
+        known.set(match.id, link.deckId);
       } catch (error) {
         const code = error instanceof ReplayError ? error.message : '';
         status = isTextKey(code) ? code : 'errorGeneric';
@@ -46,10 +53,10 @@ export default function UploadButton() {
     <section className="upload">
       <div className="row">
         <label className="button primary file">
-          {t(busy ? 'uploading' : 'upload')}
+          {busy ? t('uploading') : fixedDeck ? t('uploadTo', { deck: fixedDeck.name }) : t('upload')}
           <input type="file" accept=".esreplay" multiple disabled={busy} onChange={upload} />
         </label>
-        {decks.length > 0 && (
+        {!fixedDeck && decks.length > 0 && (
           <label className="inline">
             {t('assignDeck')}
             <select value={deckId} onChange={(event) => setDeckId(event.target.value)}>

@@ -72,7 +72,7 @@ function readMatch(header: Json, lines: Json[]): Match {
     if (!names.has(card.id)) names.set(card.id, card.name);
     const name = names.get(card.id)!;
     const side = String(card.ownerId) === me ? cards.mine : cards.theirs;
-    const seen = side.get(name) ?? { name, land: false, drawn: false, played: false };
+    const seen = side.get(name) ?? { name, colors: /^[WUBRG]+$/.test(card.color) ? card.color : '', land: false, drawn: false, played: false };
     seen.land ||= !!card.types?.includes('Land');
     seen.drawn ||= !!flags.drawn;
     seen.played ||= !!flags.played;
@@ -170,6 +170,8 @@ function readMatch(header: Json, lines: Json[]): Match {
     result: RESULTS.includes(header.result) ? header.result : matchResult(games),
     durationMs: lines.at(-1).t,
     deckId: null,
+    deckVersion: null,
+    opponentDeck: null,
     games,
   };
 }

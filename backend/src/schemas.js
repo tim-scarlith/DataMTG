@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FORMATS } from './legality.js';
 
 export const idSchema = z.string().regex(/^[\w-]{8,64}$/);
 
@@ -8,6 +9,7 @@ const count = z.number().int().min(0).max(100000);
 
 const seenCard = z.object({
   name,
+  colors: z.string().max(10),
   land: z.boolean(),
   drawn: z.boolean(),
   played: z.boolean(),
@@ -35,16 +37,18 @@ export const matchSchema = z.object({
   result,
   durationMs: z.number().int().min(0),
   deckId: idSchema.nullable(),
+  deckVersion: count.nullable(),
+  opponentDeck: z.string().min(1).max(100).nullable(),
   games: z.array(game).min(1).max(10),
 });
 
-export const matchPatchSchema = matchSchema.pick({ deckId: true });
+export const matchPatchSchema = matchSchema.pick({ deckId: true, deckVersion: true, opponentDeck: true }).partial();
 
 const deckCards = z.array(z.object({ name, count: z.number().int().min(1).max(250) })).max(250);
 
-export const deckSchema = z.object({
-  id: idSchema,
-  name,
+export const deckInputSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  format: z.enum(Object.keys(FORMATS)),
   main: deckCards.min(1),
   side: deckCards,
 });

@@ -143,3 +143,10 @@ summary .grow { flex: 1 1 8em; min-width: 8em; }
 .column span { margin-top: -18px; }
 .column div { width: 60%; max-width: 24px; border-radius: 4px 4px 0 0; }
 .axis-title { text-align: center; }
+
+/* Decks */
+.deck-link { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 0; text-decoration: none; }
+.deck-link:hover b { text-decoration: underline; }
+.illegal { border-left: 3px solid var(--danger); padding: 6px 12px; gap: 8px; }
+.illegal ul { list-style: disc; padding-left: 20px; }
+::placeholder { color: var(--muted); opacity: 0.8; }

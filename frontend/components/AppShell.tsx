@@ -8,10 +8,17 @@ import ThemeToggle from './ThemeToggle';
 import UploadButton from './UploadButton';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+import type { Deck } from '@/lib/types';
 
 const pages = ['dashboard', 'matches', 'decks'] as const;
 
-export default function AppShell({ children }: { children: ReactNode }) {
+interface Props {
+  children: ReactNode;
+  back?: string;
+  deck?: Deck; // uploads on this page go to this deck
+}
+
+export default function AppShell({ children, back = '/dashboard', deck }: Props) {
   const { t } = useI18n();
   const { status, exit, reload } = useSession();
   const path = usePathname().replace(/\/$/, '');
@@ -27,13 +34,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <>
       <header>
         <div className="bar">
-          {path !== '/dashboard' && <Link className="button" href="/dashboard">← {t('back')}</Link>}
+          {path !== '/dashboard' && <Link className="button" href={back}>← {t('back')}</Link>}
           <strong className="brand">
             <img src="/logo.png" alt="Goblin Bomb Data" width={36} height={36} />
             <span>Goblin Bomb Data</span>
           </strong>
           <nav>
-            {pages.map((page) => (
+            {pages.filter((page) => page !== 'decks' || status !== 'guest').map((page) => (
               <Link key={page} href={`/${page}`} aria-current={path === `/${page}` ? 'page' : undefined}>
                 {t(page)}
               </Link>
@@ -53,7 +60,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         ) : (
           <>
             {status === 'guest' && <p className="notice">{t('guestBanner')}</p>}
-            <UploadButton />
+            <UploadButton deck={deck} />
             {children}
           </>
         )}

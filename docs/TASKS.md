@@ -3,9 +3,9 @@
 Status: `pending` | `in progress` | `done`
 
 ## Current state
-- Active task: 11
-- Stopped at: accounts work locally against the real Firebase project
-- Next step: user adds the environment variables and the authorized domain for Netlify, then redeploys
+- Active task: none
+- Stopped at: deck profiles published
+- Next step: user picks the next feature (see Ideas)
 
 ## Tasks
 | ID | Task | Status | Stage / notes |
@@ -23,9 +23,12 @@ Status: `pending` | `in progress` | `done`
 | 14 | Rename to Goblin Bomb Data and add logo | done | `frontend/public/logo.png`, `frontend/app/icon.png` |
 | 15 | Impact charts as pie charts with a sentence each | done | Percentage comparison removed |
 | 16 | Draw odds: one labeled chart per card, no joint odds | done | |
+| 17 | Deck profiles: versions, own matches, own stats (accounts only) | done | `/decks?id=...` |
+| 18 | Deck legality by format | done | `backend/src/legality.js`, uses Scryfall |
+| 19 | Opponent deck identification and best/worst matchups | done | `frontend/lib/archetypes.ts` |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
 | 10 | Connect the real Firebase project | done | Email/password tested end to end; Google tested up to its sign-in window |
-| 11 | Deploy to Netlify | in progress | User deployed the site; accounts need the variables from both `.env.example` files |
+| 11 | Deploy to Netlify | done | Deploys from `tim-scarlith/DataMTG` on every push to `main` |
 
 ## Commands
 - API: `npm run dev --prefix backend` (port 4000)
@@ -49,6 +52,10 @@ Status: `pending` | `in progress` | `done`
 - 2026-12-29: Matchup chart (my cards vs. opponent cards) replaced the "only games vs." checkbox.
 - 2027-01-02: Deck size is always 60 when only Modern matches are shown; otherwise the user picks it (default 60).
 - 2027-01-02: `firebase-admin` must be bundled by esbuild (no `external_node_modules`): Netlify cannot `require()` its ESM dependencies.
+- 2027-01-02: MTGGoldfish rejects automated access (403), so opponent decks are identified with MTGOFormatData rules (MIT). To refresh them: clone it and run `node scripts/update-archetypes.mjs <path>` in `frontend`.
+- 2027-01-02: The opponent deck is computed when shown; only the user's correction is stored (`opponentDeck`).
+- 2027-01-02: Illegal decks are rejected by the server with the reasons and the formats where they are legal.
+- 2027-01-02: A match is linked to the deck version in use on its date; the user can change it.
 - 2026-12-29: Charts are plain HTML/SVG, no chart library.
 
 ## Ideas (not approved)

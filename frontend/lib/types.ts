@@ -2,6 +2,7 @@ export type Result = 'win' | 'loss' | 'draw';
 
 export interface SeenCard {
   name: string;
+  colors: string; // mana colors, for example "WR"
   land: boolean;
   drawn: boolean; // was in hand after mulligans
   played: boolean; // cast, played as a land or put onto the battlefield
@@ -29,6 +30,8 @@ export interface Match {
   result: Result;
   durationMs: number;
   deckId: string | null;
+  deckVersion: number | null;
+  opponentDeck: string | null; // set only when the user corrects it
   games: Game[];
 }
 
@@ -37,9 +40,16 @@ export interface DeckCard {
   count: number;
 }
 
+export interface DeckVersion {
+  number: number;
+  savedAt: string;
+  main: DeckCard[];
+  side: DeckCard[];
+}
+
 export interface Deck {
   id: string;
   name: string;
-  main: DeckCard[];
-  side: DeckCard[];
+  format: string;
+  versions: DeckVersion[]; // oldest first
 }

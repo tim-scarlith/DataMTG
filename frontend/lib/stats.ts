@@ -58,3 +58,21 @@ export function worstCards(games: Game[], includeLands: boolean): WorstCard[] {
     .filter((card) => card.losses)
     .sort((a, b) => b.losses - a.losses || b.losses / b.games - a.losses / a.games || a.name.localeCompare(b.name));
 }
+
+export interface Matchup extends Rate {
+  name: string;
+}
+
+// Match results grouped by opponent deck
+export function matchups<T extends { result: string }>(matches: T[], deckOf: (match: T) => string | null): Matchup[] {
+  const groups = new Map<string, Matchup>();
+  for (const match of matches) {
+    const name = deckOf(match);
+    if (!name) continue;
+    const group = groups.get(name.toLowerCase()) ?? { name, games: 0, wins: 0 };
+    group.games++;
+    if (match.result === 'win') group.wins++;
+    groups.set(name.toLowerCase(), group);
+  }
+  return [...groups.values()];
+}

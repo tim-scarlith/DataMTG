@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useI18n } from '@/lib/i18n';
 import type { PickedCard } from '@/lib/session';
 import { cardKey } from '@/lib/stats';
-import type { Deck } from '@/lib/types';
+import type { DeckCard } from '@/lib/types';
 
 interface Props {
   title: string;
@@ -12,22 +12,22 @@ interface Props {
   onChange: (cards: PickedCard[]) => void;
   suggestions: string[];
   askCopies?: boolean;
-  deck?: Deck;
+  deckCards?: DeckCard[];
 }
 
 const MAX_COPIES = 4;
 
-export default function CardPicker({ title, cards, onChange, suggestions, askCopies, deck }: Props) {
+export default function CardPicker({ title, cards, onChange, suggestions, askCopies, deckCards }: Props) {
   const { t } = useI18n();
   const listId = useId();
   const [name, setName] = useState('');
 
-  const known = new Set(suggestions.map(cardKey));
+  const known = new Set([...suggestions, ...(deckCards ?? []).map((card) => card.name)].map(cardKey));
 
   function addCard(value: string) {
     const clean = value.trim();
     if (!clean || cards.some((card) => cardKey(card.name) === cardKey(clean))) return;
-    const inDeck = deck?.main.find((card) => cardKey(card.name) === cardKey(clean));
+    const inDeck = deckCards?.find((card) => cardKey(card.name) === cardKey(clean));
     onChange([...cards, { name: clean, copies: Math.min(MAX_COPIES, inDeck?.count ?? MAX_COPIES) }]);
   }
 
@@ -54,10 +54,10 @@ export default function CardPicker({ title, cards, onChange, suggestions, askCop
         </datalist>
         <button>{t('add')}</button>
       </form>
-      {deck && (
+      {deckCards && (
         <select value="" aria-label={t('addFromDeck')} onChange={(event) => addCard(event.target.value)}>
           <option value="">{t('addFromDeck')}</option>
-          {deck.main.map((card) => <option key={card.name} value={card.name}>{card.count} {card.name}</option>)}
+          {deckCards.map((card) => <option key={card.name} value={card.name}>{card.count} {card.name}</option>)}
         </select>
       )}
       <ul className="picked">

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
+import { identifyDeck } from '../lib/archetypes.ts';
 import { parseDecklist } from '../lib/decklist.ts';
+import { diffCards, versionAt } from '../lib/decks.ts';
 import { applyPatch, parseReplay } from '../lib/replay.ts';
-import { drawChance, impact, wasPlayed, worstCards } from '../lib/stats.ts';
-import type { Game } from '../lib/types.ts';
+import { drawChance, impact, matchups, wasPlayed, worstCards } from '../lib/stats.ts';
+import type { Deck, Game } from '../lib/types.ts';
 
-const card = (id: number, name: string, ownerId: string, extra = {}) => ({ id, name, ownerId, types: ['Creature'], ...extra });
+const card = (id: number, name: string, ownerId: string, extra = {}) => ({ id, name, ownerId, types: ['Creature'], color: 'W', ...extra });
 const player = (id: string, zones = {}) => ({
   id, librarySize: 53, handSize: 7, hand: [], battlefield: [], graveyard: [], exile: [], ...zones,
 });
@@ -44,8 +46,8 @@ test('parses a replay from the recording seat', async () => {
   assert.deepEqual([match.me, match.opponent, match.durationMs], ['Me', 'Rival', 8]);
   assert.deepEqual([game.onPlay, game.myMulligans, game.turns, game.deckSize], [true, 1, 6, 60]);
   assert.deepEqual(game.mine, [
-    { name: 'Solitude', land: false, drawn: true, played: true },
-    { name: 'Persist', land: false, drawn: true, played: false },
+    { name: 'Solitude', colors: 'W', land: false, drawn: true, played: true },
+    { name: 'Persist', colors: 'W', land: false, drawn: true, played: false },
   ]);
   assert.deepEqual(game.theirs.map((c) => c.name), ['Front']);
 });
@@ -89,4 +91,23 @@ test('reads decklists', () => {
   // With a header, blank lines do not split the deck
   const deck = parseDecklist('1 A\n\n1 B\n\nSideboard\n1 C\nbad line');
   assert.deepEqual([deck.main.length, deck.side.length, deck.errors], [2, 1, ['bad line']]);
+});
+
+test('identifies decks from the cards seen', () => {
+  const seen = (...cards: string[][]) => cards.map(([name, colors]) => ({ name, colors, land: false, drawn: false, played: true }));
+  assert.equal(identifyDeck('Modern', seen(['Ajani, Nacatl Pariah', 'W'], ['Galvanic Discharge', 'R'])), 'Boros Energy');
+  assert.equal(identifyDeck('Modern', seen(['Grizzly Bears', 'G'])), null);
+  assert.equal(identifyDeck('Draft', seen(['Ajani, Nacatl Pariah', 'W'])), null);
+});
+
+test('groups matches by opponent deck', () => {
+  const list = [['win', 'Burn'], ['loss', 'burn'], ['win', null]].map(([result, deck]) => ({ result: result!, deck }));
+  assert.deepEqual(matchups(list, (match) => match.deck), [{ name: 'Burn', games: 2, wins: 1 }]);
+});
+
+test('compares deck versions', () => {
+  const changes = diffCards([{ name: 'A', count: 4 }, { name: 'B', count: 1 }], [{ name: 'A', count: 2 }, { name: 'B', count: 1 }, { name: 'C', count: 2 }]);
+  assert.deepEqual(changes, [{ name: 'C', count: 2 }, { name: 'A', count: -2 }]);
+  const deck = { versions: [{ number: 1, savedAt: '2026-01-10' }, { number: 2, savedAt: '2026-02-10' }] } as Deck;
+  assert.deepEqual(['2026-01-01', '2026-01-20', '2026-03-01'].map((date) => versionAt(deck, date).number), [1, 1, 2]);
 });

@@ -58,7 +58,7 @@ Status: `pending` | `in progress` | `done`
 - 2027-01-02: The opponent deck is computed when shown; only the user's correction is stored (`opponentDeck`).
 - 2027-01-02: Illegal decks are rejected by the server with the reasons and the formats where they are legal.
 - 2027-01-02: A match is linked to the deck version in use on its date; the user can change it.
-- 2027-01-02: Each deck keeps its 500 most recent matches by play date; the browser deletes the oldest after an upload. Matches without a deck have no limit.
+- 2027-01-02: Uploads are never refused. Each deck stores 500 matches: when it is full, the browser deletes the oldest by play date to make room, never the batch just uploaded. Matches without a deck have no limit.
 - 2026-12-29: Charts are plain HTML/SVG, no chart library.
 
 ## Ideas (not approved)

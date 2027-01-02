@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { excessMatches, isTooOld } from './decks.ts';
+import { excessMatches } from './decks.ts';
 import { auth } from './firebase.ts';
 import type { Deck, DeckCard, Match } from './types.ts';
 
@@ -129,11 +129,11 @@ function useSessionState() {
   }
 
   // Deletes the oldest matches over the deck limit and returns how many
-  async function trimDeck(deckId: string | null | undefined, keepId: string) {
+  async function trimDeck(deckId: string | null | undefined, uploaded: Set<string>) {
     if (!deckId) return 0;
     let removed = 0;
     try {
-      for (const match of excessMatches(latest.current, deckId, keepId)) {
+      for (const match of excessMatches(latest.current, deckId, uploaded)) {
         await removeMatch(match.id);
         removed++;
       }
@@ -143,18 +143,17 @@ function useSessionState() {
     return removed;
   }
 
-  const isTooOldFor = (deckId: string, playedAt: string) => isTooOld(latest.current, deckId, playedAt);
-
-  async function addMatch(match: Match) {
+  // `uploaded` holds the ids of the current batch
+  async function addMatch(match: Match, uploaded: Set<string>) {
     if (isAccount) await api('matches', 'POST', match);
     setMatches((matches) => [...matches, match]);
-    return trimDeck(match.deckId, match.id);
+    return trimDeck(match.deckId, uploaded);
   }
 
-  async function updateMatch(id: string, patch: Partial<Match>) {
+  async function updateMatch(id: string, patch: Partial<Match>, uploaded = new Set([id])) {
     if (isAccount) await api(`matches/${id}`, 'PATCH', patch);
     setMatches((matches) => matches.map((match) => (match.id === id ? { ...match, ...patch } : match)));
-    return trimDeck(patch.deckId, id);
+    return trimDeck(patch.deckId, uploaded);
   }
 
   async function removeMatch(id: string) {
@@ -188,7 +187,7 @@ function useSessionState() {
 
   return {
     status, isAccount, ...data, picks, setPicks,
-    addMatch, isTooOldFor, updateMatch, removeMatch, saveDeck, removeDeck, enterAsGuest, exit, reload: load,
+    addMatch, updateMatch, removeMatch, saveDeck, removeDeck, enterAsGuest, exit, reload: load,
   };
 }
 

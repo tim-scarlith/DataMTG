@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { identifyDeck } from '../lib/archetypes.ts';
 import { parseDecklist } from '../lib/decklist.ts';
-import { diffCards, excessMatches, isTooOld, versionAt } from '../lib/decks.ts';
+import { diffCards, excessMatches, versionAt } from '../lib/decks.ts';
 import { applyPatch, parseReplay } from '../lib/replay.ts';
 import { drawChance, impact, matchups, wasPlayed, worstCards } from '../lib/stats.ts';
 import type { Deck, Game, Match } from '../lib/types.ts';
@@ -119,10 +119,12 @@ test('compares deck versions', () => {
 test('limits the matches of a deck', () => {
   const list = [['a', '2026-01-03', 'd'], ['b', '2026-01-01', 'd'], ['c', '2026-01-02', 'd'], ['x', '2025-01-01', 'other']]
     .map(([id, playedAt, deckId]) => ({ id, playedAt, deckId })) as Match[];
-  const ids = (matches: Match[]) => matches.map((match) => match.id);
-  assert.deepEqual(ids(excessMatches(list, 'd', undefined, 3)), []);
-  assert.deepEqual(ids(excessMatches(list, 'd', undefined, 1)), ['b', 'c']);
-  assert.deepEqual(ids(excessMatches(list, 'd', 'b', 2)), ['c']);
-  assert.deepEqual(['2025-12-31', '2026-01-05'].map((date) => isTooOld(list, 'd', date, 3)), [true, false]);
-  assert.equal(isTooOld(list, 'd', '2025-12-31', 4), false);
+  const excess = (uploaded: string[], max: number) => excessMatches(list, 'd', new Set(uploaded), max).map((match) => match.id);
+  assert.deepEqual(excess([], 3), []);
+  assert.deepEqual(excess([], 1), ['b', 'c']);
+  // Uploaded matches stay even when they are the oldest
+  assert.deepEqual(excess(['b'], 2), ['c']);
+  assert.deepEqual(excess(['b', 'c'], 2), ['a']);
+  // A batch over the limit keeps its most recent matches
+  assert.deepEqual(excess(['a', 'b', 'c'], 2), ['b']);
 });

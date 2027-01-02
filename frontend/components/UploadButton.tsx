@@ -15,7 +15,7 @@ interface Report {
 // With a deck, matches are linked to it
 export default function UploadButton({ deck }: { deck?: Deck }) {
   const { t } = useI18n();
-  const { matches, addMatch, updateMatch, isTooOldFor } = useSession();
+  const { matches, addMatch, updateMatch } = useSession();
   const [busy, setBusy] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
   const [removed, setRemoved] = useState(0);
@@ -24,6 +24,7 @@ export default function UploadButton({ deck }: { deck?: Deck }) {
     const input = event.target;
     const known = new Map(matches.map((match) => [match.id, match.deckId]));
     const results: Report[] = [];
+    const uploaded = new Set<string>();
     let trimmed = 0;
     setBusy(true);
     for (const file of input.files ?? []) {
@@ -35,9 +36,9 @@ export default function UploadButton({ deck }: { deck?: Deck }) {
           : { deckId: null, deckVersion: null };
         const isNew = !known.has(match.id);
         if (!isNew && (!deck || known.get(match.id) === deck.id)) status = 'duplicate';
-        else if (deck && isTooOldFor(deck.id, match.playedAt)) status = 'tooOld';
         else {
-          trimmed += isNew ? await addMatch({ ...match, ...link }) : await updateMatch(match.id, link);
+          uploaded.add(match.id);
+          trimmed += isNew ? await addMatch({ ...match, ...link }, uploaded) : await updateMatch(match.id, link, uploaded);
           if (!isNew) status = 'assigned';
           known.set(match.id, link.deckId);
         }

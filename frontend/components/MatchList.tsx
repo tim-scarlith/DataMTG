@@ -16,7 +16,7 @@ export default function MatchList({ matches }: { matches: Match[] }) {
   const [error, setError] = useState(false);
   const sorted = [...matches].sort((a, b) => b.playedAt.localeCompare(a.playedAt));
 
-  const run = (action: Promise<void>) => {
+  const run = (action: Promise<unknown>) => {
     setError(false);
     action.catch(() => setError(true));
   };

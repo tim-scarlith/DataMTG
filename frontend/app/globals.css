@@ -150,3 +150,4 @@ summary .grow { flex: 1 1 8em; min-width: 8em; }
 .illegal { border-left: 3px solid var(--danger); padding: 6px 12px; gap: 8px; }
 .illegal ul { list-style: disc; padding-left: 20px; }
 ::placeholder { color: var(--muted); opacity: 0.8; }
+.worst tr:has(+ .card-decks) td { border-bottom: 0; padding-bottom: 0; }

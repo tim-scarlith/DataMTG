@@ -1,15 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { opponentDeck } from '@/lib/archetypes';
 import { useI18n } from '@/lib/i18n';
 import { worstCards } from '@/lib/stats';
-import type { Game } from '@/lib/types';
+import type { Match } from '@/lib/types';
 
-export default function WorstCards({ games }: { games: Game[] }) {
+export default function WorstCards({ matches }: { matches: Match[] }) {
   const { t } = useI18n();
   const [limit, setLimit] = useState(10);
   const [lands, setLands] = useState(false);
-  const cards = worstCards(games, lands).slice(0, limit);
+  const cards = worstCards(matches, lands, opponentDeck).slice(0, limit);
   const max = cards[0]?.losses ?? 1;
 
   return (
@@ -39,18 +40,29 @@ export default function WorstCards({ games }: { games: Game[] }) {
           </thead>
           <tbody>
             {cards.map((card) => (
-              <tr key={card.name}>
-                <td>{card.name}</td>
-                <td>
-                  <div className="bar-line">
-                    <div className="track">
-                      <div className="fill series-1" style={{ width: `${(card.losses / max) * 100}%` }} />
+              <Fragment key={card.name}>
+                <tr>
+                  <td>{card.name}</td>
+                  <td>
+                    <div className="bar-line">
+                      <div className="track">
+                        <div className="fill series-1" style={{ width: `${(card.losses / max) * 100}%` }} />
+                      </div>
+                      <span className="value">{card.losses}</span>
                     </div>
-                    <span className="value">{card.losses}</span>
-                  </div>
-                </td>
-                <td>{Math.round((card.losses / card.games) * 100)}% <span className="muted small">({card.losses}/{card.games})</span></td>
-              </tr>
+                  </td>
+                  <td>{Math.round((card.losses / card.games) * 100)}% <span className="muted small">({card.losses}/{card.games})</span></td>
+                </tr>
+                <tr className="card-decks">
+                  <td colSpan={3} className="muted small">
+                    {t('seenIn')}:{' '}
+                    {[...card.decks]
+                      .sort((a, b) => Number(a[0] === null) - Number(b[0] === null) || b[1] - a[1])
+                      .map(([deck, count]) => `${deck ?? t('unknownDeck')} (${count})`)
+                      .join(', ')}
+                  </td>
+                </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>

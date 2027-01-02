@@ -8,6 +8,7 @@ import DeckForm from '@/components/DeckForm';
 import DeckHistory from '@/components/DeckHistory';
 import MatchList from '@/components/MatchList';
 import StatsPanel from '@/components/StatsPanel';
+import { MAX_DECK_MATCHES } from '@/lib/decks';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { percent, winRate } from '@/lib/stats';
@@ -31,7 +32,7 @@ function Decks() {
   if (status === 'guest') return null;
 
   return (
-    <AppShell back={deck ? '/decks' : undefined} deck={deck}>
+    <AppShell back={deck ? '/decks' : undefined} deck={deck} noUpload={!deck}>
       {deck ? <DeckProfile key={deck.id} deck={deck} /> : <DeckList />}
     </AppShell>
   );
@@ -41,14 +42,35 @@ function DeckList() {
   const { t } = useI18n();
   const { decks, matches } = useSession();
   const router = useRouter();
+  const [name, setName] = useState('');
+  const [format, setFormat] = useState('');
+  const shown = decks
+    .filter((deck) => (!format || deck.format === format) && deck.name.toLowerCase().includes(name.trim().toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="grid-2">
       <section className="card stack">
         <h1>{t('decks')}</h1>
-        {!decks.length && <p className="muted">{t('noDecks')}</p>}
+        {decks.length > 0 && (
+          <div className="row">
+            <input
+              className="grow"
+              type="search"
+              value={name}
+              placeholder={t('searchDeck')}
+              aria-label={t('searchDeck')}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <select aria-label={t('format')} value={format} onChange={(event) => setFormat(event.target.value)}>
+              <option value="">{t('allFormats')}</option>
+              {[...new Set(decks.map((deck) => deck.format))].sort().map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </div>
+        )}
+        {!shown.length && <p className="muted">{t(decks.length ? 'noDecksFound' : 'noDecks')}</p>}
         <ul className="matches">
-          {[...decks].sort((a, b) => a.name.localeCompare(b.name)).map((deck) => {
+          {shown.map((deck) => {
             const rate = winRate(matches.filter((match) => match.deckId === deck.id));
             return (
               <li key={deck.id}>
@@ -98,6 +120,7 @@ function DeckProfile({ deck }: { deck: Deck }) {
           <div>
             <h1>{deck.name}</h1>
             <p className="muted">{deck.format}</p>
+            <p className="muted small">{t('storedMatches', { count: own.length, max: MAX_DECK_MATCHES })}</p>
           </div>
           <div className="row">
             <button onClick={() => setEditing(!editing)}>{t(editing ? 'cancel' : 'edit')}</button>

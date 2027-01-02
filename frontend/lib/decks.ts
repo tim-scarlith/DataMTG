@@ -1,8 +1,25 @@
 import { cardKey } from './stats.ts';
-import type { Deck, DeckCard, DeckVersion } from './types.ts';
+import type { Deck, DeckCard, DeckVersion, Match } from './types.ts';
 
 // Same list as backend/src/legality.js
 export const FORMATS = ['Standard', 'Pioneer', 'Modern', 'Legacy', 'Vintage', 'Pauper', 'Commander'];
+
+export const MAX_DECK_MATCHES = 500;
+
+// Oldest matches of a deck that go over the limit; the one just added stays
+export function excessMatches(matches: Match[], deckId: string, keepId?: string, max = MAX_DECK_MATCHES): Match[] {
+  const own = matches.filter((match) => match.deckId === deckId);
+  return own
+    .filter((match) => match.id !== keepId)
+    .sort((a, b) => a.playedAt.localeCompare(b.playedAt))
+    .slice(0, Math.max(0, own.length - max));
+}
+
+// A full deck does not take matches older than the ones it has
+export function isTooOld(matches: Match[], deckId: string, playedAt: string, max = MAX_DECK_MATCHES): boolean {
+  const own = matches.filter((match) => match.deckId === deckId);
+  return own.length >= max && own.every((match) => match.playedAt > playedAt);
+}
 
 export const total = (cards: DeckCard[]) => cards.reduce((sum, card) => sum + card.count, 0);
 

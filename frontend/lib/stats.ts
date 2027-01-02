@@ -1,4 +1,4 @@
-import type { Game, SeenCard } from './types.ts';
+import type { Game, Match, SeenCard } from './types.ts';
 
 export interface Rate {
   games: number;
@@ -10,6 +10,7 @@ export interface WorstCard {
   land: boolean;
   games: number;
   losses: number;
+  decks: Map<string | null, number>; // matches per opponent deck, null = unidentified
 }
 
 // Front face, case-insensitive
@@ -42,16 +43,24 @@ export function drawChance(deckSize: number, copies: number, cardsSeen: number):
   return (1 - miss) * 100;
 }
 
-// Opponent cards sorted by games lost against them
-export function worstCards(games: Game[], includeLands: boolean): WorstCard[] {
+// Opponent cards sorted by games lost against them, with the decks that showed them
+export function worstCards(matches: Match[], includeLands: boolean, deckOf: (match: Match) => string | null): WorstCard[] {
   const cards = new Map<string, WorstCard>();
-  for (const game of games) {
-    for (const { name, land } of game.theirs) {
-      if (land && !includeLands) continue;
-      const card = cards.get(cardKey(name)) ?? { name, land, games: 0, losses: 0 };
-      card.games++;
-      if (game.result === 'loss') card.losses++;
-      cards.set(cardKey(name), card);
+  for (const match of matches) {
+    const deck = deckOf(match);
+    const inMatch = new Set<string>();
+    for (const game of match.games) {
+      for (const { name, land } of game.theirs) {
+        if (land && !includeLands) continue;
+        const key = cardKey(name);
+        const card = cards.get(key) ?? { name, land, games: 0, losses: 0, decks: new Map() };
+        card.games++;
+        if (game.result === 'loss') card.losses++;
+        // Decks are counted once per match
+        if (!inMatch.has(key)) card.decks.set(deck, (card.decks.get(deck) ?? 0) + 1);
+        inMatch.add(key);
+        cards.set(key, card);
+      }
     }
   }
   return [...cards.values()]

@@ -16,9 +16,10 @@ interface Props {
   children: ReactNode;
   back?: string;
   deck?: Deck; // uploads on this page go to this deck
+  noUpload?: boolean;
 }
 
-export default function AppShell({ children, back = '/dashboard', deck }: Props) {
+export default function AppShell({ children, back = '/dashboard', deck, noUpload }: Props) {
   const { t } = useI18n();
   const { status, exit, reload } = useSession();
   const path = usePathname().replace(/\/$/, '');
@@ -60,7 +61,7 @@ export default function AppShell({ children, back = '/dashboard', deck }: Props)
         ) : (
           <>
             {status === 'guest' && <p className="notice">{t('guestBanner')}</p>}
-            <UploadButton deck={deck} />
+            {!noUpload && <UploadButton deck={deck} />}
             {children}
           </>
         )}

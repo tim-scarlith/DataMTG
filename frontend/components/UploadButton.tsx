@@ -12,18 +12,19 @@ interface Report {
   status: TextKey;
 }
 
-export default function UploadButton({ deck: fixedDeck }: { deck?: Deck }) {
+// With a deck, matches are linked to it
+export default function UploadButton({ deck }: { deck?: Deck }) {
   const { t } = useI18n();
-  const { matches, decks, addMatch, updateMatch } = useSession();
-  const [deckId, setDeckId] = useState('');
+  const { matches, addMatch, updateMatch, isTooOldFor } = useSession();
   const [busy, setBusy] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
+  const [removed, setRemoved] = useState(0);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
-    const deck = fixedDeck ?? decks.find((item) => item.id === deckId);
     const known = new Map(matches.map((match) => [match.id, match.deckId]));
     const results: Report[] = [];
+    let trimmed = 0;
     setBusy(true);
     for (const file of input.files ?? []) {
       let status: TextKey = 'uploaded';
@@ -32,12 +33,14 @@ export default function UploadButton({ deck: fixedDeck }: { deck?: Deck }) {
         const link = deck
           ? { deckId: deck.id, deckVersion: versionAt(deck, match.playedAt).number }
           : { deckId: null, deckVersion: null };
-        if (!known.has(match.id)) await addMatch({ ...match, ...link });
-        else if (fixedDeck && known.get(match.id) !== fixedDeck.id) {
-          await updateMatch(match.id, link);
-          status = 'assigned';
-        } else status = 'duplicate';
-        known.set(match.id, link.deckId);
+        const isNew = !known.has(match.id);
+        if (!isNew && (!deck || known.get(match.id) === deck.id)) status = 'duplicate';
+        else if (deck && isTooOldFor(deck.id, match.playedAt)) status = 'tooOld';
+        else {
+          trimmed += isNew ? await addMatch({ ...match, ...link }) : await updateMatch(match.id, link);
+          if (!isNew) status = 'assigned';
+          known.set(match.id, link.deckId);
+        }
       } catch (error) {
         const code = error instanceof ReplayError ? error.message : '';
         status = isTextKey(code) ? code : 'errorGeneric';
@@ -46,6 +49,7 @@ export default function UploadButton({ deck: fixedDeck }: { deck?: Deck }) {
     }
     input.value = ''; // Allows picking the same file again
     setReports(results);
+    setRemoved(trimmed);
     setBusy(false);
   }
 
@@ -53,19 +57,11 @@ export default function UploadButton({ deck: fixedDeck }: { deck?: Deck }) {
     <section className="upload">
       <div className="row">
         <label className="button primary file">
-          {busy ? t('uploading') : fixedDeck ? t('uploadTo', { deck: fixedDeck.name }) : t('upload')}
+          {busy ? t('uploading') : deck ? t('uploadTo', { deck: deck.name }) : t('upload')}
           <input type="file" accept=".esreplay" multiple disabled={busy} onChange={upload} />
         </label>
-        {!fixedDeck && decks.length > 0 && (
-          <label className="inline">
-            {t('assignDeck')}
-            <select value={deckId} onChange={(event) => setDeckId(event.target.value)}>
-              <option value="">{t('noDeck')}</option>
-              {decks.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
-            </select>
-          </label>
-        )}
       </div>
+      {removed > 0 && <p className="notice small" role="status">{t('oldRemoved', { count: removed })}</p>}
       <ul className="reports" aria-live="polite">
         {reports.map((report, i) => (
           <li key={i}><b>{report.file}</b>: {t(report.status)}</li>

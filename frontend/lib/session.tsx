@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { excessMatches, isTooOld } from './decks.ts';
 import { auth } from './firebase.ts';
 import type { Deck, DeckCard, Match } from './types.ts';
 
@@ -115,17 +116,45 @@ function useSessionState() {
 
   const isAccount = status === 'account';
 
-  const setMatches = (change: (matches: Match[]) => Match[]) =>
-    setData((prev) => ({ ...prev, matches: change(prev.matches) }));
+  // Always the latest list, also between uploads of the same batch
+  const latest = useRef(data.matches);
+  useEffect(() => {
+    latest.current = data.matches;
+  }, [data.matches]);
+
+  function setMatches(change: (matches: Match[]) => Match[]) {
+    const matches = change(latest.current);
+    latest.current = matches;
+    setData((prev) => ({ ...prev, matches }));
+  }
+
+  // Deletes the oldest matches over the deck limit and returns how many
+  async function trimDeck(deckId: string | null | undefined, keepId: string) {
+    if (!deckId) return 0;
+    let removed = 0;
+    try {
+      for (const match of excessMatches(latest.current, deckId, keepId)) {
+        await removeMatch(match.id);
+        removed++;
+      }
+    } catch {
+      // The new match is already saved; the next upload trims the rest
+    }
+    return removed;
+  }
+
+  const isTooOldFor = (deckId: string, playedAt: string) => isTooOld(latest.current, deckId, playedAt);
 
   async function addMatch(match: Match) {
     if (isAccount) await api('matches', 'POST', match);
     setMatches((matches) => [...matches, match]);
+    return trimDeck(match.deckId, match.id);
   }
 
   async function updateMatch(id: string, patch: Partial<Match>) {
     if (isAccount) await api(`matches/${id}`, 'PATCH', patch);
     setMatches((matches) => matches.map((match) => (match.id === id ? { ...match, ...patch } : match)));
+    return trimDeck(patch.deckId, id);
   }
 
   async function removeMatch(id: string) {
@@ -159,7 +188,7 @@ function useSessionState() {
 
   return {
     status, isAccount, ...data, picks, setPicks,
-    addMatch, updateMatch, removeMatch, saveDeck, removeDeck, enterAsGuest, exit, reload: load,
+    addMatch, isTooOldFor, updateMatch, removeMatch, saveDeck, removeDeck, enterAsGuest, exit, reload: load,
   };
 }
 

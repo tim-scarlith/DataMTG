@@ -26,6 +26,8 @@ Status: `pending` | `in progress` | `done`
 | 17 | Deck profiles: versions, own matches, own stats (accounts only) | done | `/decks?id=...` |
 | 18 | Deck legality by format | done | `backend/src/legality.js`, uses Scryfall |
 | 19 | Opponent deck identification and best/worst matchups | done | `frontend/lib/archetypes.ts` |
+| 20 | Deck list filters, deck uploads only inside the profile, 500 matches per deck | done | Limit in `frontend/lib/decks.ts` |
+| 21 | Opponent decks listed under each card I lose to | done | |
 | 9 | Netlify config | done | Function bundle tested locally, never deployed |
 | 10 | Connect the real Firebase project | done | Email/password tested end to end; Google tested up to its sign-in window |
 | 11 | Deploy to Netlify | done | Deploys from `tim-scarlith/DataMTG` on every push to `main` |
@@ -56,6 +58,7 @@ Status: `pending` | `in progress` | `done`
 - 2027-01-02: The opponent deck is computed when shown; only the user's correction is stored (`opponentDeck`).
 - 2027-01-02: Illegal decks are rejected by the server with the reasons and the formats where they are legal.
 - 2027-01-02: A match is linked to the deck version in use on its date; the user can change it.
+- 2027-01-02: Each deck keeps its 500 most recent matches by play date; the browser deletes the oldest after an upload. Matches without a deck have no limit.
 - 2026-12-29: Charts are plain HTML/SVG, no chart library.
 
 ## Ideas (not approved)

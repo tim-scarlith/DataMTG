@@ -127,7 +127,7 @@ export default function StatsPanel({ matches, scope, deck }: Props) {
           games={games}
           fixedDeckSize={deckSize}
         />
-        <WorstCards games={games} />
+        <WorstCards matches={matches} />
       </div>
       <section className="card stack">
         <h2>{t('lostMatches')}</h2>

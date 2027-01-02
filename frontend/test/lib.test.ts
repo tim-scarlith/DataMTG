@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { identifyDeck } from '../lib/archetypes.ts';
 import { parseDecklist } from '../lib/decklist.ts';
-import { diffCards, versionAt } from '../lib/decks.ts';
+import { diffCards, excessMatches, isTooOld, versionAt } from '../lib/decks.ts';
 import { applyPatch, parseReplay } from '../lib/replay.ts';
 import { drawChance, impact, matchups, wasPlayed, worstCards } from '../lib/stats.ts';
-import type { Deck, Game } from '../lib/types.ts';
+import type { Deck, Game, Match } from '../lib/types.ts';
 
 const card = (id: number, name: string, ownerId: string, extra = {}) => ({ id, name, ownerId, types: ['Creature'], color: 'W', ...extra });
 const player = (id: string, zones = {}) => ({
@@ -73,8 +73,12 @@ const game = (result: Game['result'], mine: string[], theirs: string[]) => ({
 test('compares win rates and ranks worst cards', () => {
   const games = [game('win', ['A'], ['X']), game('loss', ['A'], ['X', 'Y', 'Plains']), game('loss', [], ['Y', 'Plains'])];
   assert.deepEqual(impact(games, (g) => wasPlayed(g, 'a')), { with: { games: 2, wins: 1 }, without: { games: 1, wins: 0 } });
-  assert.deepEqual(worstCards(games, false).map((c) => [c.name, c.losses, c.games]), [['Y', 2, 2], ['X', 1, 2]]);
-  assert.equal(worstCards(games, true).length, 3);
+  const list = [{ id: 'Burn', games: games.slice(0, 2) }, { id: 'Tron', games: games.slice(2) }] as Match[];
+  const worst = worstCards(list, false, (match) => match.id);
+  assert.deepEqual(worst.map((c) => [c.name, c.losses, c.games]), [['Y', 2, 2], ['X', 1, 2]]);
+  // X was seen in two games of the same match: one match
+  assert.deepEqual(worst.map((c) => [...c.decks]), [[['Burn', 1], ['Tron', 1]], [['Burn', 1]]]);
+  assert.equal(worstCards(list, true, () => null).length, 3);
 });
 
 test('computes draw odds', () => {
@@ -110,4 +114,15 @@ test('compares deck versions', () => {
   assert.deepEqual(changes, [{ name: 'C', count: 2 }, { name: 'A', count: -2 }]);
   const deck = { versions: [{ number: 1, savedAt: '2026-01-10' }, { number: 2, savedAt: '2026-02-10' }] } as Deck;
   assert.deepEqual(['2026-01-01', '2026-01-20', '2026-03-01'].map((date) => versionAt(deck, date).number), [1, 1, 2]);
+});
+
+test('limits the matches of a deck', () => {
+  const list = [['a', '2026-01-03', 'd'], ['b', '2026-01-01', 'd'], ['c', '2026-01-02', 'd'], ['x', '2025-01-01', 'other']]
+    .map(([id, playedAt, deckId]) => ({ id, playedAt, deckId })) as Match[];
+  const ids = (matches: Match[]) => matches.map((match) => match.id);
+  assert.deepEqual(ids(excessMatches(list, 'd', undefined, 3)), []);
+  assert.deepEqual(ids(excessMatches(list, 'd', undefined, 1)), ['b', 'c']);
+  assert.deepEqual(ids(excessMatches(list, 'd', 'b', 2)), ['c']);
+  assert.deepEqual(['2025-12-31', '2026-01-05'].map((date) => isTooOld(list, 'd', date, 3)), [true, false]);
+  assert.equal(isTooOld(list, 'd', '2025-12-31', 4), false);
 });
